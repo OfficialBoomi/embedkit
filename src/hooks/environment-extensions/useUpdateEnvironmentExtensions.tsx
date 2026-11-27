@@ -67,7 +67,12 @@ export const useUpdateEnvironmentExtensions = () => {
       combinedEdited: EnvExtMinimal[],
       environmentId: string,
       integrationPackInstanceId: string,
-      isSingleInstall?: boolean
+      isSingleInstall?: boolean,
+      /**
+       * `refreshMaps` (default true): run the map function browse after the update. Pass false when no
+       * connection changed, so a settings-only save needs no map runtime.
+       */
+      options?: { refreshMaps?: boolean }
     ): Promise<UpdateResult> => {
       logger.debug('Starting batch update from combined edits:', { originals: originals.length, edited: combinedEdited.length });
       if (!environmentId || !integrationPackInstanceId) {
@@ -89,6 +94,9 @@ export const useUpdateEnvironmentExtensions = () => {
           }
         );
         logger.debug('Batch update completed:', result.updatedExtensions);
+
+        // A save that changed no connection leaves the map candidates as they are.
+        if (options?.refreshMaps === false) return result;
 
         // now the function browse to refresh candidates for the updated extensions
         const resp = await mapFunctionBrowse({

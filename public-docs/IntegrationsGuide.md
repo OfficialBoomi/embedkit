@@ -35,10 +35,12 @@
 | **Unattached** pill for integrations attached to no environment | Integrations list | wherever the environment is shown |
 | Setup wizard skips steps with nothing to configure | After install and on Edit | always |
 | Single-install packs use the setup wizard and can edit connections | After install and on Edit | always |
+| Streamlined settings: a card per component, typed inputs, help text, a Use default toggle, dynamic process properties, and a wizard step titled for what it holds. New in 1.10.0. See the [Settings guide](./SettingsGuide.md) | Edit Connections, setup wizard, agent configure panel | at `uiVersion` 1.10.0 |
+| Settings Save writes only what the user changed, and a stored secret shows an empty box with a placeholder | Edit Connections, setup wizard, agent configure panel | always (needs the matching server) |
 | Session environment scope (`environments` at login) | Login body | opt-in |
 | Cross Reference Tables: view and edit an integration's cross reference tables (menu item, setup wizard step, Map Fields link). New in 1.9.0 | Integrations list menu, setup wizard, Map Fields | opt-in (`crossReferenceTables.enabled`), whatever the `uiVersion` |
 
-Anything marked "at `uiVersion` 1.7.0" stays off for a component until you set its `uiVersion` to `'1.7.0'` or later (see the next section). The rest are bug fixes or behavior that applies to every component, or opt-in options that are off until you turn them on.
+Anything marked "at `uiVersion` 1.7.0" (or 1.10.0) stays off for a component until you set its `uiVersion` to that release or later (see the next section). The rest are bug fixes or behavior that applies to every component, or opt-in options that are off until you turn them on.
 
 ---
 
@@ -156,14 +158,16 @@ After an install, agents open **Run Agent** and every integration, **single-inst
 
 The wizard has up to three steps: **Make Connections**, **Map Fields** and **Set Schedule / Run**. When [Cross Reference Tables](#10-cross-reference-tables) is turned on, a **Cross Reference Tables** step sits between Map Fields and Set Schedule / Run. Before it opens, it checks the integration and leaves out:
 
-- **Make Connections** when there are no connections and no process properties to set;
+- **Make Connections** when there are no connections and no process properties to set (settings that a rule hides do not count; dynamic process properties count only where they are shown);
 - **Map Fields** when there are no maps.
+
+At [`uiVersion`](#2-ui-versions-adopting-new-ui-per-component) `'1.10.0'` or later the first step is named for what it holds: **Configure Settings** when the pack has settings and no connections, **Connections & Settings** when it has both, and **Make Connections** when it has connections only. Earlier UI versions always say **Make Connections**. The settings themselves are described in the [Settings guide](./SettingsGuide.md).
 
 **Set Schedule / Run** is always the last step. If a check fails, the step is kept so the step itself can show the error.
 
 A schedule is optional. An integration with none opens this step empty, with an **Add** button, and finishing the step without adding one saves no schedule. To remove every schedule, delete the cards and save (this needs the updated EmbedKit server).
 
-Single-install packs keep their settings in one record for the whole environment, shared by every single-install integration installed there. **Edit Connections** (and the wizard's connections step) lists only the connections and process properties of the integration's own processes, as for a multi-install integration, so other integrations' settings never show and a save changes only the values shown. This needs the matching `@boomi/embedkit-sdk` and EmbedKit server releases; every EmbedKit version from 1.5.1 on sends the same connections request fields and gets the same answer. The `isSingleInstall` field sent by EmbedKit 1.7 and later is still accepted (map requests still use it; for connections it no longer changes the answer). Versions before 1.7 rejected single-install connections with `Code [1004]`.
+Single-install packs keep their settings in one record for the whole environment, shared by every single-install integration installed there. **Edit Connections** (and the wizard's connections step) lists only the connections and process properties of the integration's own processes, as for a multi-install integration, so other integrations' settings never show and a save changes only the values shown. This needs the matching `@boomi/embedkit-sdk` and EmbedKit server releases; every EmbedKit version from 1.5.1 on sends the same connections request fields and gets the same answer. The `isSingleInstall` field sent by EmbedKit 1.7 and later is still accepted (map requests still use it; for connections it no longer changes the answer). Versions before 1.7 rejected single-install connections with `Code [1004]`. The settings screen shows a single-install pack's dynamic process properties only when you ask for them, because they are shared by every single-install integration in the environment: see [Dynamic process properties](./SettingsGuide.md#7-dynamic-process-properties).
 
 ### Default mappings
 

@@ -8,18 +8,24 @@
  * A forwardRef functional component that renders input fields for each connection and
  * process property in the provided Boomi `EnvExtMinimal` (combined per-environment view).
  * It manages internal state for form values, validation errors, and tracks encrypted
- * field modifications. Exposes a `validateAndSubmit` method on the ref for external
- * validation and form submission.
+ * field modifications. Exposes `validateAndSubmit` and `validateAndBuild` on the ref for
+ * external validation and form submission.
+ *
+ * Connections are drawn and validated as always. Process properties and dynamic process
+ * properties come from the settings logic core (`src/processProperties`): the old look (one
+ * card, text boxes) is the default, and the new look (one card per component, typed inputs,
+ * Use default) is chosen by `components[componentKey].uiVersion`.
  */
 
 import {
   useImperativeHandle,
   forwardRef,
+  useMemo,
   useState,
   useEffect,
 } from 'react';
 import React from 'react';
-import { AiOutlineLock, AiOutlineCheck, AiOutlineReload } from 'react-icons/ai';
+import { AiOutlineLock } from 'react-icons/ai';
 import { usePlugin } from '../../context/pluginContext';
 import { UIFieldError, EnvExtMinimal } from '@boomi/embedkit-sdk';
 import AjaxLoader from '../ui/AjaxLoader';
@@ -28,7 +34,36 @@ import labelMaker from '../../utils/labelMaker';
 import Button from '../ui/Button';
 import Notification from '../ui/Notification';
 import logger from '../../logger.service';
+import {
+  DEFAULT_PROPERTIES_TITLE,
+  buildSaveBody,
+  initialFieldState,
+  initialFormState,
+  resolveSettings,
+  validateAll,
+  validateField,
+  type FieldState,
+  type FormState,
+  type ResolvedField,
+} from '../../processProperties';
+import SettingsCard from './settings/SettingsCard';
+import SettingsField from './settings/SettingsField';
 
+/**
+ * @type ConnectorFormSubmit
+ *
+ * @description
+ * What `validateAndBuild` returns once the form is valid: the records to save plus what changed.
+ */
+export type ConnectorFormSubmit = {
+  combinedEdited: EnvExtMinimal[];
+  /** A connection or a setting changed. */
+  hasChanges: boolean;
+  /** Some connection field value differs from the loaded one (an untouched stored secret is not a change). */
+  connectionChanged: boolean;
+  updatedProperties: Array<{ componentId: string; key: string }>;
+  updatedDynamicPropertyNames: string[];
+};
 
 /**
  * @type ConnectorFormRef
@@ -38,6 +73,7 @@ import logger from '../../logger.service';
  */
 export type ConnectorFormRef = {
   validateAndSubmit: () => EnvExtMinimal[] | null;
+  validateAndBuild: () => ConnectorFormSubmit | null;
 };
 
 type EncryptedTracking = Record<string, Record<string, boolean>>;
@@ -49,17 +85,39 @@ interface ConnectorFormProps {
   authConnected?: Record<string, boolean>;
   authMessage?: Record<string, string | null>;
   propertiesName?: string;
+  /** Key of the component whose `uiVersion` decides the look of the settings. */
+  componentKey?: string;
+  /** The integration pack's name, for the `pack` rule selector. */
+  packName?: string;
 }
 
+const STORED_PLACEHOLDER = '••••• (stored)';
+
+const safeId = (s: string): string => s.replace(/[^a-zA-Z0-9_-]/g, '_');
+
 const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
-  ({ extensions, onAuthConnection, authBusy, authConnected, authMessage, propertiesName}, ref) => {
+  ({ extensions, onAuthConnection, authBusy, authConnected, authMessage, propertiesName, componentKey, packName }, ref) => {
     const { boomiConfig } = usePlugin();
     const [formValues, setFormValues] = useState<Record<string, Record<string, string>>>({});
     const [formErrors, setFormErrors] = useState<Record<string, Record<string, string>>>({});
     const [encryptedTouched, setEncryptedTouched] = useState<EncryptedTracking>({});
     const [connectionErrors, setConnectionErrors] = useState<Record<string, string>>({});
     const [isTokenSet, setTokenSet] = useState<boolean>(false);
-    const processPropertiesName = propertiesName || 'Process Properties';
+    const [fieldState, setFieldState] = useState<FormState>({});
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const processPropertiesName = propertiesName || DEFAULT_PROPERTIES_TITLE;
+
+    // Process properties and dynamic process properties: decided by the settings core.
+    const settings = useMemo(
+      () =>
+        resolveSettings(extensions, boomiConfig, componentKey ?? '', {
+          packName,
+          defaultTitle: processPropertiesName,
+        }),
+      [extensions, boomiConfig, componentKey, packName, processPropertiesName]
+    );
+    const settingsFields = settings.result.fields;
+    const newLook = settings.result.options.newLook;
 
     useEffect(() => {
       const newFormValues: Record<string, Record<string, string>> = {};
@@ -104,7 +162,7 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
 
             if (!fieldId) return;
 
-            const defaultValue = field.encryptedValueSet ? '••••• (stored)' : field.value ?? '';
+            const defaultValue = field.encryptedValueSet ? STORED_PLACEHOLDER : field.value ?? '';
             newFormValues[connId][fieldId] = defaultValue;
             const fieldErr = hasUiError ? (uiMsg || 'Validation Error.') : '';
             newFormErrors[connId][fieldId] = fieldErr;
@@ -121,163 +179,146 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
             ? (firstConnErrorMsg ?? 'Validation Error.')
             : '';
         });
-
-        const processProps = extension.processProperties?.ProcessProperty ?? [];
-        processProps.forEach((prop) => {
-          const propId = prop.id;
-          logger.debug('Processing process property:', propId, prop.name);
-          if (!propId) return;
-
-          newFormValues[propId] = {};
-          newFormErrors[propId] = {};
-
-          (prop.ProcessPropertyValue ?? []).forEach((val) => {
-            const key = val.key;
-            if (!key) return;
-
-            const isValidationProp = prop.name === '_validation';
-            const defaultValue = isValidationProp ? 'validated' : val.value ?? '';
-            newFormValues[propId][key] = defaultValue;
-            newFormErrors[propId][key] = '';
-          });
-        });
       });
 
       setFormValues(newFormValues);
       setFormErrors(newFormErrors);
       setEncryptedTouched(newEncryptedTouched);
       setConnectionErrors(newConnectionErrors);
+      setFieldState(initialFormState(settingsFields));
+      setFieldErrors({});
+      // The settings fields follow `extensions`; the form state is rebuilt only when the records change.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [extensions]);
 
-    useImperativeHandle(ref, () => ({
-      validateAndSubmit: () => {
-        let isValid = true;
-        const newErrors: Record<string, Record<string, string>> = {};
+    /** What the user has done to a settings field; a field with no entry is unchanged. */
+    const stateOf = (f: ResolvedField): FieldState => fieldState[f.uid] ?? initialFieldState(f);
 
-        for (const groupId in formValues) {
-          const isValidationGroup = extensions.some((ext) =>
-            ext.processProperties?.ProcessProperty?.some(
-              (prop) => prop.id === groupId && prop.name === '_validation'
+    const effectiveState = (): FormState => ({ ...initialFormState(settingsFields), ...fieldState });
+
+    const validateAndBuild = (): ConnectorFormSubmit | null => {
+      let isValid = true;
+      const newErrors: Record<string, Record<string, string>> = {};
+
+      for (const groupId in formValues) {
+        for (const fieldId in formValues[groupId]) {
+          const value = formValues[groupId][fieldId];
+          const errorMessage: string[] = [];
+
+          const isEncrypted = extensions.some((ext) =>
+            ext.connections?.connection?.some(
+              (conn) =>
+                conn.id === groupId &&
+                (conn.field ?? []).some(
+                  (field) => field.id === fieldId && field.encryptedValueSet
+                )
             )
           );
-          if (isValidationGroup) continue;
 
-          for (const fieldId in formValues[groupId]) {
-            const value = formValues[groupId][fieldId];
-            const errorMessage: string[] = [];
+          const wasEncryptedAndUntouched =
+            isEncrypted &&
+            value === STORED_PLACEHOLDER &&
+            !encryptedTouched[groupId]?.[fieldId];
 
-            const isEncrypted = extensions.some((ext) =>
-              ext.connections?.connection?.some(
-                (conn) =>
-                  conn.id === groupId &&
-                  (conn.field ?? []).some(
-                    (field) => field.id === fieldId && field.encryptedValueSet
-                  )
-              )
-            );
+          const skipClientSecretValidation = fieldId.includes('accessToken');
 
-            const wasEncryptedAndUntouched =
-              isEncrypted &&
-              value === '••••• (stored)' &&
-              !encryptedTouched[groupId]?.[fieldId];
+          if (skipClientSecretValidation && isEncrypted && encryptedTouched[groupId]?.[fieldId]) {
+            setTokenSet(true);
+          }
 
-            const skipClientSecretValidation = fieldId.includes('accessToken');
+          if (
+            !skipClientSecretValidation &&
+            !value.trim() &&
+            !wasEncryptedAndUntouched
+          ) {
+            isValid = false;
+            errorMessage.push('is required.');
+          }
 
-            if (skipClientSecretValidation && isEncrypted && encryptedTouched[groupId]?.[fieldId]) {
-              setTokenSet(true);
-            }
-
-            if (
-              !skipClientSecretValidation &&
-              !value.trim() &&
-              !wasEncryptedAndUntouched
-            ) {
-              isValid = false;
-              errorMessage.push('is required.');
-            }
-
-            const regex = boomiConfig?.form?.connectorForm?.[fieldId]?.validation;
-            if (regex && !wasEncryptedAndUntouched && !skipClientSecretValidation) {
-              try {
-                const regexObj = new RegExp(regex);
-                if (!regexObj.test(value)) {
-                  isValid = false;
-                  errorMessage.push('is invalid.');
-                }
-              } catch (e) {
-                logger.warn(`Invalid regex for ${fieldId}: ${regex}`);
+          const regex = boomiConfig?.form?.connectorForm?.[fieldId]?.validation;
+          if (regex && !wasEncryptedAndUntouched && !skipClientSecretValidation) {
+            try {
+              const regexObj = new RegExp(regex);
+              if (!regexObj.test(value)) {
+                isValid = false;
+                errorMessage.push('is invalid.');
               }
-            }
-
-            if (errorMessage.length) {
-              if (!newErrors[groupId]) newErrors[groupId] = {};
-              newErrors[groupId][fieldId] = errorMessage.join(' ');
+            } catch (e) {
+              logger.warn(`Invalid regex for ${fieldId}: ${regex}`);
             }
           }
+
+          if (errorMessage.length) {
+            if (!newErrors[groupId]) newErrors[groupId] = {};
+            newErrors[groupId][fieldId] = errorMessage.join(' ');
+          }
         }
+      }
 
-        setFormErrors(newErrors);
-        if (!isValid) return null;
-        const updatedExtensions: EnvExtMinimal[] = extensions.map((extension) => {
-          const updatedConnections =
-            (extension.connections?.connection ?? []).map((conn) => {
-              const connId = conn.id;
-              if (!connId) return conn;
+      const state = effectiveState();
+      const propertyErrors = validateAll(settingsFields, state);
 
-              const updatedFields =
-                (conn.field ?? []).map((field) => {
-                  const fieldId = field.id;
-                  if (!fieldId) return field;
+      setFormErrors(newErrors);
+      setFieldErrors(propertyErrors);
+      if (!isValid || Object.keys(propertyErrors).length > 0) return null;
 
-                  const userModified = encryptedTouched[connId]?.[fieldId];
-                  const currentValue = formValues[connId]?.[fieldId] ?? '';
+      let connectionChanged = false;
+      const connectionsByRecord: Array<{ connection: any[] }> = extensions.map((extension) => {
+        const updatedConnections =
+          (extension.connections?.connection ?? []).map((conn) => {
+            const connId = conn.id;
+            if (!connId) return conn;
 
-                  const shouldSubmitValue =
-                    !field.encryptedValueSet || userModified;
+            const updatedFields =
+              (conn.field ?? []).map((field) => {
+                const fieldId = field.id;
+                if (!fieldId) return field;
 
-                  const value = shouldSubmitValue
-                    ? currentValue
-                    : field.value ?? '';
+                const userModified = encryptedTouched[connId]?.[fieldId];
+                const currentValue = formValues[connId]?.[fieldId] ?? '';
 
-                  return { ...field, value, useDefault: false };
-                });
+                const shouldSubmitValue =
+                  !field.encryptedValueSet || userModified;
 
-              return { ...conn, field: updatedFields };
-            });
+                const value = shouldSubmitValue
+                  ? currentValue
+                  : field.value ?? '';
 
-          const updatedProcessProps =
-            (extension.processProperties?.ProcessProperty ?? []).map((prop) => {
-              const propId = prop.id;
-              if (!propId) return prop;
+                // An untouched stored secret is not a change; any other value is compared with the loaded one.
+                const changed = field.encryptedValueSet
+                  ? Boolean(userModified) && currentValue !== STORED_PLACEHOLDER
+                  : currentValue !== (field.value ?? '');
+                if (changed) connectionChanged = true;
 
-              const updatedValues = (prop.ProcessPropertyValue ?? []).map((val) => {
-                const k = val.key;
-                if (!k) return val;
-
-                const isValidationProp = prop.name === '_validation';
-                const newValue = isValidationProp
-                  ? (formValues[propId]?.[k] ?? 'validated')
-                  : (formValues[propId]?.[k] ?? val.value ?? '');
-
-                return { ...val, value: newValue, useDefault: false };
+                return { ...field, value, useDefault: false };
               });
 
-              return { ...prop, ProcessPropertyValue: updatedValues };
-            });
+            return { ...conn, field: updatedFields };
+          });
+        return { connection: updatedConnections };
+      });
 
-          return {
-            id: extension.id,
-            environmentId: extension.environmentId,
-            extensionGroupId: extension.extensionGroupId,
-            connections: { connection: updatedConnections },
-            processProperties: { ProcessProperty: updatedProcessProps },
-          };
-        });
+      const body = buildSaveBody({
+        records: extensions as any,
+        fields: settingsFields,
+        state,
+        connections: connectionsByRecord,
+      });
 
-        return updatedExtensions;
-      },
+      return {
+        combinedEdited: body.combinedEdited as unknown as EnvExtMinimal[],
+        hasChanges: connectionChanged || body.hasChanges,
+        connectionChanged,
+        updatedProperties: body.updatedProperties,
+        updatedDynamicPropertyNames: body.updatedDynamicPropertyNames,
+      };
+    };
+
+    useImperativeHandle(ref, () => ({
+      validateAndSubmit: () => validateAndBuild()?.combinedEdited ?? null,
+      validateAndBuild,
     }));
-    
+
     const handleFieldChange = (groupId: string, fieldId: string, value: string) => {
       setFormValues((prev) => ({
         ...prev,
@@ -295,7 +336,7 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
         },
       }));
 
-      if (value !== '••••• (stored)') {
+      if (value !== STORED_PLACEHOLDER) {
         setEncryptedTouched((prev) => ({
           ...prev,
           [groupId]: {
@@ -321,7 +362,7 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
       );
 
       const wasEncryptedAndUntouched =
-        isEncrypted && value === '••••• (stored)' && !encryptedTouched[groupId]?.[fieldId];
+        isEncrypted && value === STORED_PLACEHOLDER && !encryptedTouched[groupId]?.[fieldId];
 
       const skipClientSecretValidation =
         fieldId.includes('clientSecret') || fieldId.includes('accessToken');
@@ -346,11 +387,62 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
       }));
     };
 
+    /** Settings field edits: the error clears while the user edits; it is judged again on blur and on submit. */
+    const clearFieldError = (uid: string) =>
+      setFieldErrors((prev) => {
+        if (!(uid in prev)) return prev;
+        const { [uid]: _gone, ...rest } = prev;
+        return rest;
+      });
+
+    const handleSettingsChange = (f: ResolvedField, patch: Partial<FieldState>) => {
+      setFieldState((prev) => ({
+        ...prev,
+        [f.uid]: { ...(prev[f.uid] ?? initialFieldState(f)), ...patch, touched: true },
+      }));
+      clearFieldError(f.uid);
+    };
+
+    const handleSettingsBlur = (f: ResolvedField) => {
+      const message = validateField(f, stateOf(f), { onBlur: true });
+      setFieldErrors((prev) => {
+        if (message) return { ...prev, [f.uid]: message };
+        if (!(f.uid in prev)) return prev;
+        const { [f.uid]: _gone, ...rest } = prev;
+        return rest;
+      });
+    };
+
+    /**
+     * Ids of the settings controls. The old look keeps today's ids (`processPropForm-combined-<key>`);
+     * a key that two components share gets its component id as well, so ids stay unique.
+     */
+    const keyCounts = new Map<string, number>();
+    for (const f of settingsFields) {
+      if (f.kind !== 'processProperty') continue;
+      const k = `${f.recordIndex}:${f.field.key ?? ''}`;
+      keyCounts.set(k, (keyCounts.get(k) ?? 0) + 1);
+    }
+    const controlNames = (f: ResolvedField): { id: string; name: string } => {
+      if (newLook) {
+        return { id: `boomi-pp-${safeId(f.uid)}`, name: (f.kind === 'processProperty' ? f.field.key : f.field.name) ?? f.uid };
+      }
+      if (f.kind !== 'processProperty') {
+        const name = f.field.name ?? f.uid;
+        return { id: `processPropForm-dynamic-${name}`, name };
+      }
+      const key = f.field.key ?? '';
+      const shared = (keyCounts.get(`${f.recordIndex}:${key}`) ?? 0) > 1;
+      const name = shared ? `${f.field.componentId ?? ''}-${key}` : key;
+      const group = f.field.legacy ? f.field.componentId ?? 'combined' : 'combined';
+      return { id: `processPropForm-${group}-${name}`, name };
+    };
+
     return (
       <div className="boomi-connector">
         {extensions.map((extension, extIndex) => {
           const connections = extension.connections?.connection ?? [];
-          const processProps = extension.processProperties?.ProcessProperty ?? [];
+          const cards = settings.result.records.find((r) => r.recordIndex === extIndex)?.cards ?? [];
 
           return (
             <div key={extIndex} className="boomi-connector-group">
@@ -401,11 +493,6 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
                         const connected = !!authConnected?.[key];
                         const message = authMessage?.[key] ?? null;
                         const isConnected = connected || isTokenSet;
-                        const authIcon = busy
-                          ? <AiOutlineReload className="w-4 h-4 animate-spin" />
-                          : isConnected
-                            ? <AiOutlineCheck className="w-5 h-5" />
-                            : <AiOutlineLock className="w-5 h-5" />;
 
                         return (
                           <React.Fragment key={fieldId}>
@@ -481,49 +568,28 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
                 );
               })}
 
-              {processProps.length > 0 && (
-                processProps.map((prop, propIndex) => {
-                  const propId = prop.id;
-                  if (!propId || prop.name === '_validation' || prop.ProcessPropertyValue?.length === 0) return null;
-
-                  const headingText =
-                    prop.name === 'Process Properties'
-                      ? processPropertiesName
-                      : (prop.name || propId);
-
-                  return (
-                    <div key={`prop-${propIndex}`} className="boomi-connector-section">
-                      <h3 className="boomi-connector-heading">
-                        {headingText}
-                      </h3>
-
-                      {(prop.ProcessPropertyValue ?? []).map((val, valIndex) => {
-                        const key = val.key;
-                        if (!key) return null;
-                        const labelText = val.label || key;
-                        const value = formValues?.[propId]?.[key] ?? '';
-                        const error = formErrors?.[propId]?.[key] ?? '';
-
-                        return (
-                          <div key={`ppval-${valIndex}`} className="boomi-connector-field">
-                            <Input
-                              formName={`processPropForm-${propId}`}
-                              inputName={key}
-                              label={labelText}
-                              required={true}
-                              value={value}
-                              error={error}
-                              readOnly={false}
-                              onChange={(e) => handleFieldChange(propId, key, e.target.value)}
-                              onBlur={(e) => handleFieldBlur(propId, key, e.target.value)}
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })
-              )}
+              {cards.map((card) => (
+                <SettingsCard key={card.id} card={card} newLook={newLook}>
+                  {card.fields.map((f) => {
+                    const names = controlNames(f);
+                    return (
+                      <div key={f.uid} className="boomi-connector-field">
+                        <SettingsField
+                          field={f}
+                          state={stateOf(f)}
+                          error={fieldErrors[f.uid] ?? ''}
+                          inputId={names.id}
+                          inputName={names.name}
+                          newLook={newLook}
+                          onText={(text) => handleSettingsChange(f, { text })}
+                          onUseDefault={(useDefault) => handleSettingsChange(f, { useDefault })}
+                          onBlur={() => handleSettingsBlur(f)}
+                        />
+                      </div>
+                    );
+                  })}
+                </SettingsCard>
+              ))}
             </div>
           );
         })}

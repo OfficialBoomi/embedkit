@@ -78,6 +78,7 @@ export default {
   agents:         { ... },
   components:     { ... },
   form:           { ... },
+  processProperties: { ... },
   dialogs:        { ... },
   messages:       { ... },
   cssVars:        { ... },
@@ -94,6 +95,7 @@ export default {
 | `agents` | `Record<agentId, AgentConfig>` | Per-agent configuration keyed by agent ID. See [Section 4](#4-agent-configuration). |
 | `components` | `Record<componentKey, ComponentConfig>` | Per-component configuration keyed by `componentKey`. See [Section 5](#5-component-configuration). |
 | `form` | `Record<string, FormConfig>` | Form field overrides for configurable dialogs. See [Section 6](#6-form-configuration). |
+| `processProperties` | `ProcessPropertiesConfig` | Rules, help text, grouping and dynamic process properties for the settings of an integration (Edit Connections, the setup wizard and the agent configure panel). Options: `rules`, `helpText`, `showDynamic`, `showSingleInstallDynamic`, `showSource`, `title`, `groups`. See the [Settings guide](./SettingsGuide.md). |
 | `dialogs` | `DialogsConfig` | Structural options for callback (confirm/alert) dialogs — button order, icon visibility, destructive styling. See [Dialog Structural Options](#dialog-structural-options). |
 | `messages` | `MessagesConfig` | Text overrides for shared messages. Today: `sessionEnded`, the message shown when the session has ended or timed out. See [Session-Ended Message](#session-ended-message). |
 | `cssVars` | `Record<string, string>` | Global CSS variable overrides applied across all themes. |
@@ -193,7 +195,7 @@ agents: {
 | `position` | `UIPosition` | Position of the floating launcher. See [UIPosition](#uiposition) below. |
 | `ui` | `AgentUiConfig` | All chat UI configuration. See [AgentUiConfig](#agentuiconfig) below. |
 | `feedback` | `AgentFeedbackConfig` | Thumbs up / thumbs down / comment feedback on agent responses. See [Response Feedback](#response-feedback-feedback) below. |
-| `form.configureAgent` | `FormConfig` | Custom form fields shown in the agent configuration dialog. |
+| `form.configureAgent` | `FormConfig` | Heading and description of the agent configure panel: `showTitle`, `title`, `showDescription`, `description` (defaults: "Update Connections" and "Please provide the necessary information to make connections to your target systems."). Only these four keys are read. See [Form Configuration](#6-form-configuration). |
 
 ### UIPosition
 
@@ -381,6 +383,8 @@ components: {
 | `showDescription` | `boolean` | Show or hide the component description. |
 | `description` | `string` | Override text for the component description. |
 | `mapping.useTreeMode` | `boolean` | When `true`, the mapping canvas uses tree view instead of the default layout. |
+| `updateConnections.showTitle` / `.showDescription` | `boolean` | Show or hide the heading and the description above the settings form on Edit Connections and the wizard's first step (default `true`). |
+| `updateConnections.title` / `.description` | `string` | Override their text (defaults: "Update Connections" and "Please provide the necessary information to make connections to your target systems."). |
 
 ### UI version (`uiVersion`)
 
@@ -399,6 +403,7 @@ components: {
 |-------------|--------------|
 | omitted, `'1.6.1'` or lower | The 1.6.1 UI. |
 | `'1.7.0'` or higher | Add Integration opens the searchable catalog (`form.addIntegration.layout` defaults to `'catalog'`). Integration cards use the 1.7 layout (see [Integration cards](#integration-cards-integrationsintegration)): no type row, the actions menu at the top right, connector icons, a full-width environment row, and the card itself opens Edit. The list gets a filter beside the search box, a Sort by menu and sortable table columns with an Environment column (see [List filter and sorting](#list-filter-and-sorting)). Every scroll area uses thin scrollbars (see [Scrollbars](#scrollbars)). |
+| `'1.10.0'` or higher | The new settings look: a card per component, typed inputs, help text, a Use default toggle, dynamic process properties, and nothing required unless a rule says so. See the [Settings guide](./SettingsGuide.md). On the agent configure panel the key is the agent pack's id. |
 
 ### Integration cards (`integrations.integration`)
 
@@ -676,21 +681,23 @@ You can also pass a `ModalOffsetConfig` under `boomiConfig.components` to nudge 
 
 ## 6. Form Configuration
 
-Passed as `boomiConfig.form` or within `agents[id].form`. Customizes field labels, placeholders, and styling for configurable dialogs.
+Passed as `boomiConfig.form`. Customizes field labels, placeholders, and styling per field, as `form[<formName>][<fieldId>]` (see [Per-field keys](#per-field-keys-for-connection-fields-and-process-properties)). The heading and description of the agent configure panel are set separately, under `agents[<componentKey>].form.configureAgent`, where `<componentKey>` is the agent pack's id (the same key as `agents[<packId>]`). Only these four keys are read there:
 
 ```js
-form: {
-  configureAgent: {
-    showTitle:   true,
-    title:       'Configure Your Agent',
-    apiKey: {
-      label:       'API Key',
-      placeholder: 'Enter your API key',
-      inputMode:   'text',
+agents: {
+  'my-agent-id': {
+    form: {
+      configureAgent: {
+        showTitle:       true,
+        title:           'Configure Your Agent',
+        showDescription: false,
+      },
     },
   },
 }
 ```
+
+The settings themselves (process properties and dynamic process properties) are shaped with the top-level `processProperties` option. See the [Settings guide](./SettingsGuide.md).
 
 ### FormConfig
 
@@ -719,7 +726,7 @@ form: {
 
 ### Connection Form Validation
 
-Fields on the **connection form** (shown when a user adds or edits a connection) can be validated client-side with a regex pattern. These live under the reserved form key `connectorForm`, and each entry is keyed by the connection field's **`id`**. Its `validation` value is a regex string.
+Fields on the **connection form** (shown when a user adds or edits a connection) can be validated client-side with a regex pattern. These live under the reserved form key `connectorForm`, and each entry is keyed by the connection field's **`id`**. Its `validation` value is a regex string. `connectorForm` reads only `validation`; labels and the other per-field keys go under [`connectionForm-<connectionId>`](#per-field-keys-for-connection-fields-and-process-properties). The same entry, keyed by a process property's key, also checks that property (see the [Settings guide](./SettingsGuide.md#9-moving-from-the-old-config)).
 
 The pattern is compiled with `new RegExp(pattern)` and tested against the field's value on **blur** and again on **submit**. If it fails, the connection cannot be saved and an error message is shown beneath the field.
 
@@ -730,9 +737,7 @@ form: {
   connectorForm: {
     // key = the connection field's `id` (e.g. an account number field)
     accountNumber: {
-      label:      'Account Number',
-      inputMode:  'numeric',      // numeric keypad on mobile devices
-      validation: '^[0-9]{10}$',  // exactly 10 digits — nothing more, nothing less
+      validation: '^[0-9]{10}$',  // exactly 10 digits, nothing more, nothing less
     },
   },
 }
@@ -747,6 +752,17 @@ With `^[0-9]{10}$`, the field accepts only ten numeric characters: `1234567890` 
 - The error text is fixed by the component (`is invalid.`, or `is required.` for an empty required field) and is not customizable through this config.
 - Encrypted or secret fields (passwords, client secrets, access tokens) skip regex validation while left untouched, so this is intended for non-secret fields.
 - The key must match the connection field's `id` — the same identifier the platform uses for that connector field.
+
+### Per-field keys for connection fields and process properties
+
+The fields of Edit Connections read their overrides from `form[<formName>][<fieldId>]`. The keys are those of [FormInputConfig](#forminputconfig): `label`, `placeholder`, `inputMode`, `wrapClass`, `labelClass`, `inputClass`, `helperClass`, `errorClass` and `attrs`.
+
+| Path | Field |
+|------|-------|
+| `form['connectionForm-<connectionId>'][<fieldId>]` | A connection field: the connection's id and the field's `id`. |
+| `form['processPropForm-combined'][<key>]` | A process property: its key inside its component. Applied before `processProperties.rules`, which override it. |
+
+On both paths `validation` only sets the HTML `pattern` attribute of the input; it never blocks a save. Use `form.connectorForm` for a check that does, or a `validation` rule in [`processProperties`](./SettingsGuide.md#5-rules) for a process property.
 
 ---
 
@@ -1918,7 +1934,7 @@ type EmbedKitEvent<T> = {
 | `integration.instance.created` | A user installs an integration pack | `{ integrationPackInstanceId, integrationPackId?, integrationPackName?, environmentId?, installationType?, isAgent? }` |
 | `integration.instance.deleted` | A user deletes an integration-pack instance | same shape as `.created` |
 | `integration.processes.run` | A user runs all processes for an instance ("Run Now") | `{ integrationPackInstanceId, environmentId?, recordUrls: string[] }` |
-| `connection.extensions.updated` | A user saves connection/environment-extension changes | `{ integrationPackInstanceId, environmentId?, installationType?, updatedFieldKeys: string[] }` |
+| `connection.extensions.updated` | A user saves connection/environment-extension changes | `{ integrationPackInstanceId, environmentId?, installationType?, updatedFieldKeys: string[], updatedProperties?: { componentId, key }[], updatedDynamicPropertyNames?: string[] }`. The two optional fields list the process properties and dynamic process properties the user changed (identifiers only, never values); they are absent from releases before 1.10.0. See the [Settings guide](./SettingsGuide.md#11-events). |
 | `connection.oauth.initiated` | A user starts an OAuth2 connector authorization flow | `{ integrationPackInstanceId, environmentId?, connectionId, fieldId }` |
 | `map.extensions.updated` | A user changes a field mapping or a transformation function | `{ integrationPackInstanceId, environmentId?, mapId, action: 'mapping' \| 'function-change' \| 'function-delete' \| 'function-edit', functionId?, functionName?, updatedCount? }` |
 | `map.defaults.seeded` | An integration pack instance was installed and the publisher's default mappings were copied into its map extensions (server on `@boomi/embedkit-sdk` ≥ 1.4.0) | `{ integrationPackInstanceId, environmentId?, summariesFound, seeded: { mapExtensionId, name?, mappings, functions }[], skipped: { mapExtensionId, name?, reason }[], failed: { mapExtensionId?, name?, error }[] }` |

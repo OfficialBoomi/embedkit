@@ -101,10 +101,56 @@ export type FieldWithUI = Field & {
   __ui?: UIFieldError;
 };
 
+export type PropertyFieldKind = 'processProperty' | 'dynamicProcessProperty';
+
+/** A typed change to one field, set by the UI on Save only. */
+export type PropertyFieldEdit =
+  | { value: string }          // a typed value; '' clears
+  | { useDefault: true };      // back to the default (properties only)
+
+/**
+ * One editable setting of the merged view: a process property (one per component id plus key)
+ * or a dynamic process property (one per name, compared without case). Mirrors the SDK type.
+ */
+export type PropertyField = {
+  /** Stable id: `pp:<componentId>:<key>` or `dpp:<lower-cased name>`. */
+  id: string;
+  kind: PropertyFieldKind;
+  componentId?: string;
+  componentName?: string;
+  key?: string;
+  /** Dynamic process property: the first spelling seen. */
+  name?: string;
+  label?: string;
+  dataType?: 'STRING' | 'NUMBER' | 'BOOLEAN' | 'DATE' | 'PASSWORD' | string;
+  allowedValues?: Array<{ label?: string; value?: string }>;
+  helpText?: string;
+  /** The value the record carries (first non-empty one seen). Never set for PASSWORD. */
+  value?: string;
+  useDefault?: boolean;
+  /** PASSWORD with a stored secret. */
+  secretStored?: boolean;
+  /** Process ids that carry this field ('' for the shared single-install record). */
+  processIds: string[];
+  /** Stored non-empty values differ between records. */
+  differs?: boolean;
+  /** Carried by a single-install record, shared by every single-install pack in the environment. */
+  shared?: boolean;
+  /** Reserved for Persist-on handling. */
+  persist?: boolean;
+  /** Set by the UI on Save only. Absent on load. */
+  edit?: PropertyFieldEdit;
+};
+
 export type EnvExtMinimal = Pick<
   EnvironmentExtensions,
   'id' | 'environmentId' | 'extensionGroupId' | 'connections' | 'processProperties'
->;
+> & {
+  /** Dynamic process properties of the merged record (optional; sent by newer servers). */
+  properties?: { property?: Array<{ name?: string; value?: string }> };
+  /** The editable settings of the merged record. Absent on an older server. */
+  fields?: PropertyField[];
+};
 
 export type MergeConflicts = {
   connections: Array<{ environmentId: string; connectionId: string; fieldId: string; values: string[] }>;
@@ -121,7 +167,12 @@ export type ArrayElem<T> = T extends ReadonlyArray<infer U> ? U : never;
 export type Conn  = ArrayElem<NonNullable<NonNullable<EnvExtMinimal['connections']>['connection']>>;
 export type Field = ArrayElem<NonNullable<NonNullable<Conn['field']>>>;
 export type PGroup= ArrayElem<NonNullable<NonNullable<EnvExtMinimal['processProperties']>['ProcessProperty']>>;
-export type PVal  = ArrayElem<NonNullable<NonNullable<PGroup['ProcessPropertyValue']>>>;
+export type PVal  = ArrayElem<NonNullable<NonNullable<PGroup['ProcessPropertyValue']>>> & {
+  dataType?: string;
+  allowedValues?: Array<{ label?: string; value?: string }>;
+  helpText?: string;
+  defaultValue?: string;
+};
 
 export type CombinedIndex = {
   byEnvConnField: Map<string, Map<string, Map<string, Field>>>;

@@ -14,6 +14,7 @@ import {
   Conn
  } from '@boomi/embedkit-sdk';
 import logger from '../../logger.service';
+import { isReadyAsLoaded, resolveSettings } from '../../processProperties';
 
 /** ---------- Types ---------- */
 
@@ -30,6 +31,13 @@ export type CompletenessOptions = {
   treatEncryptedAsSet?: boolean;
   /** Ignore the special process property named "_validation" (default: true) */
   ignoreValidationProp?: boolean;
+  /**
+   * What decides which process properties and dynamic process properties count: the plugin
+   * config (rules, `uiVersion`), the component key whose `uiVersion` applies, and the pack name for
+   * the `pack` rule selector. Left out, the previous look and no rules are used, which gives the
+   * same answer as before: every process property needs a value, dynamic ones never count.
+   */
+  settings?: { boomiConfig?: any; componentKey?: string; packName?: string };
 };
 
 /** ---------- Pure / Focused Helpers ---------- */
@@ -132,8 +140,16 @@ export async function updateEditedWithErrors(
   return out;
 }
 
+/** True when the loaded records carry at least one connection (any `connections.connection` entry). */
+export function packHasConnections(extensions: EnvExtMinimal[] | undefined | null): boolean {
+  return (extensions ?? []).some((e) => (e?.connections?.connection?.length ?? 0) > 0);
+}
+
 /**
  * Returns true if all required connection fields and process property values are present.
+ * - Process properties and dynamic process properties follow the settings rules: a hidden or
+ *   read-only field never counts, a dynamic one counts only when a rule requires it, and in the
+ *   previous look with no rules every process property needs a value.
  * - Empty strings or whitespace-only values are treated as missing.
  * - Encrypted fields count as present if encryptedValueSet === true (configurable).
  * - Skips the "_validation" process property by default.
@@ -188,34 +204,28 @@ export function hasAllEnvExtValues(
         }
       }
     }
+  }
 
-    // ---- Process Properties ----
-    const props = ext?.processProperties?.ProcessProperty ?? [];
-    for (const p of props) {
-      if (!p) continue;
-      if (ignoreValidationProp && p.name === '_validation' || p.ProcessPropertyValue?.length === 0) continue;
-
-      const vals = p.ProcessPropertyValue ?? [];
-      if (vals.length === 0) {
-        logger.debug('Missing process property values', {
-          environmentId: ext?.environmentId,
-          processPropertyId: p.id,
-          processPropertyName: p.name,
-        });
-        return false;
-      }
-
-      for (const v of vals) {
-        if (!isNonEmpty(v?.value)) {
-          logger.debug('Empty process property value', {
-            environmentId: ext?.environmentId,
-            processPropertyId: p.id,
-            key: v?.key,
-          });
-          return false;
-        }
-      }
-    }
+  // ---- Process properties and dynamic process properties ----
+  const records = ignoreValidationProp
+    ? extensions.map((ext) =>
+        (ext?.processProperties?.ProcessProperty ?? []).some((p) => p?.name === '_validation')
+          ? {
+              ...ext,
+              processProperties: {
+                ...ext.processProperties,
+                ProcessProperty: (ext.processProperties?.ProcessProperty ?? []).filter((p) => p?.name !== '_validation'),
+              },
+            }
+          : ext
+      )
+    : extensions;
+  const { result } = resolveSettings(records as any, opts.settings?.boomiConfig ?? {}, opts.settings?.componentKey ?? '', {
+    packName: opts.settings?.packName,
+  });
+  if (!isReadyAsLoaded(result.fields)) {
+    logger.debug('A required process property has no value');
+    return false;
   }
   logger.debug('All environment extension values present');
   return true;

@@ -133,7 +133,12 @@ export function useMapExtensionsService() {
   ): Promise<BrowseCandidateResponse> {
     const { originals, updated, integrationPackInstanceId, environmentId, isSingleInstall} = args;
 
-    logger.debug('Functionally browsing map before edit via service', args);
+    // Counts only: the edited records carry typed secrets and connection credentials.
+    logger.debug('Functionally browsing map before edit via service', {
+      originals: originals?.length ?? 0,
+      updated: updated?.length ?? 0,
+      isSingleInstall,
+    });
     return http.post('/map-extensions/browse', {
       originals,
       updated,

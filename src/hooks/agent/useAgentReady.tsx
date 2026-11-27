@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useEnvironmentExtensionsService } from '../../service/environmentExtensions.service';
 import { hasAllEnvExtValues } from '../environment-extensions/environmentExtensionsService';
+import { usePlugin } from '../../context/pluginContext';
 import logger from '../../logger.service';
 
 type ReadyState = {
@@ -24,6 +25,13 @@ type Opts = {
   transientOnRateLimit?: boolean;
   /** Skip fetching environment extensions and mark as configured. */
   disabled?: boolean;
+  /**
+   * The component key whose `uiVersion` and settings apply (the agent panel's key). Left out, the
+   * previous look is used.
+   */
+  componentKey?: string;
+  /** The integration pack's name, for the `pack` rule selector. */
+  packName?: string;
 };
 
 export function useAgentReady(
@@ -36,7 +44,14 @@ export function useAgentReady(
     debounceMs = 0,
     transientOnRateLimit = true,
     disabled = false,
+    componentKey,
+    packName,
   } = opts;
+
+  const { boomiConfig } = usePlugin();
+  // Read at fetch time, so a config object that is rebuilt on every render does not refetch.
+  const settingsRef = useRef({ boomiConfig, componentKey, packName });
+  settingsRef.current = { boomiConfig, componentKey, packName };
 
   const { fetchEnvironmentExtensions } = useEnvironmentExtensionsService();
 
@@ -95,7 +110,7 @@ export function useAgentReady(
             return;
           }
 
-          setSafe(setConfigured, hasAllEnvExtValues(combined));
+          setSafe(setConfigured, hasAllEnvExtValues(combined, { settings: settingsRef.current }));
         } catch (e: any) {
           const status = e?.status ?? e?.statusCode;
           const rateLimited = status === 429 || status === 503;

@@ -32,7 +32,8 @@ import Dialog from '../ui/Dialog';
 import Page from '../core/Page';
 import logger from '../../logger.service';
 import { emitEmbedKitEvent } from '../../events.service';
-import { extractUpdatedFieldKeys } from '../../service/eventPayloadHelpers';
+import { packHasConnections } from '../../hooks/environment-extensions/environmentExtensionsService';
+import { extractUpdatedFieldKeys, extractUpdatedSettings } from '../../service/eventPayloadHelpers';
 
 /**
  * @typedef UpdateConnectionsRef
@@ -105,15 +106,27 @@ const UpdateConnections = forwardRef<UpdateConnectionsRef, UpdateConnectionsProp
   const handleSubmit = async () => {
     setApiError(null);
     try {
-      const payload = connectorFormRef.current?.validateAndSubmit();
-      if (!payload || !integration.environmentId) {
+      const built = connectorFormRef.current?.validateAndBuild();
+      if (!built || !integration.environmentId) {
         logger.warn('Connector form is invalid or missing environmentId');
         return false;
       }
+      const payload = built.combinedEdited;
 
       setIsLoading?.(true);
       const isSingle = integration.installationType === 'SINGLE' || false;
-      await updateFromCombined(rawExtensions ?? [], payload ?? [], integration.environmentId, integration.id || '', isSingle);
+      // A pack with connections always makes the call, edited or not: it runs the map function browse that
+      // creates the browse sessions Map Fields needs. A pack without connections (settings only) makes no call
+      // when nothing was edited, and never runs the map browse.
+      if (packHasConnections(connections)) {
+        await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+          refreshMaps: true,
+        });
+      } else if (built.hasChanges || built.connectionChanged) {
+        await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+          refreshMaps: false,
+        });
+      }
       emitEmbedKitEvent(
         'connection.extensions.updated',
         {
@@ -127,6 +140,7 @@ const UpdateConnections = forwardRef<UpdateConnectionsRef, UpdateConnectionsProp
           environmentId: integration.environmentId,
           installationType: integration.installationType,
           updatedFieldKeys: extractUpdatedFieldKeys(payload),
+          ...extractUpdatedSettings(built),
         }
       );
       setIsLoading?.(false);
@@ -373,6 +387,8 @@ const UpdateConnections = forwardRef<UpdateConnectionsRef, UpdateConnectionsProp
             <ConnectorForm
               ref={connectorFormRef}
               extensions={connections || []}
+              componentKey={componentKey}
+              packName={integration.integrationPackName}
               onAuthConnection={handleAuthConnection}
               authBusy={authBusy}
               authConnected={authConnected}

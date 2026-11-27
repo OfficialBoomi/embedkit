@@ -105,6 +105,8 @@ const AgentChatGPTLayout: React.FC<AgentChatGPTLayoutProps> = ({ integration, on
     useAgentReady(integration.id || '', integration.environmentId || '', isSingle, {
       debounceMs: 0,
       disabled: isBoomiDirect,
+      componentKey: integration.integrationPackId || '',
+      packName: integration.integrationPackName,
     });
   const mustConfigure = !isBoomiDirect && configured === false;
   const showConfigure = !isBoomiDirect && (mustConfigure || isConfigureSettings);

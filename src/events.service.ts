@@ -132,6 +132,10 @@ export type ConnectionExtensionsUpdatedEventData = {
   installationType?: string;
   /** Field keys/paths that were changed */
   updatedFieldKeys: string[];
+  /** Process properties that were changed, by component id and key. Absent from older releases. */
+  updatedProperties?: Array<{ componentId: string; key: string }>;
+  /** Names of the dynamic process properties that were changed. Absent from older releases. */
+  updatedDynamicPropertyNames?: string[];
 };
 
 /** Payload for `connection.oauth.initiated` — the identity of the flow, not the authorize URL. */

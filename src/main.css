@@ -1564,6 +1564,163 @@
     padding: 0.75rem;
   }
 
+  /* ===== Settings form (process properties and dynamic process properties) ===== */
+  /* Label row: the label with the "?" help button next to it */
+  .boomi-settings-labelrow {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.25rem;
+  }
+  .boomi-settings-labelrow .boomi-form-label {
+    margin-bottom: 0;
+  }
+
+  /* New look: one card per component, with an optional source line on the right */
+  .boomi-settings-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .boomi-settings-source {
+    font-size: 0.75rem;
+    color: var(--boomi-form-helper-fg, #6b7280);
+  }
+
+  /* New look: control row (input and Use default toggle) */
+  .boomi-settings-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+  .boomi-settings-control > .boomi-input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    width: auto;
+  }
+  .boomi-settings-control > .boomi-settings-note {
+    flex-basis: 100%;
+  }
+  .boomi-settings-usedefault {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    color: var(--boomi-form-helper-fg, #6b7280);
+    cursor: pointer;
+  }
+  .boomi-settings-usedefault input,
+  .boomi-settings-checkbox {
+    accent-color: var(--boomi-accent, var(--boomi-input-border-focus, #6366f1));
+  }
+  .boomi-settings-checkbox {
+    width: 1.0625rem;
+    height: 1.0625rem;
+  }
+  .boomi-settings-usesdefault {
+    font-size: 0.875rem;
+    font-style: italic;
+    color: var(--boomi-form-helper-fg, #6b7280);
+    padding: 0.5rem 0;
+  }
+
+  /* Notices under a field or under the dynamic section heading */
+  .boomi-settings-note {
+    font-size: 0.8125rem;
+    margin-top: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: color-mix(in srgb, var(--boomi-warning, #f59e0b) 16%, transparent);
+    color: inherit;
+  }
+  .boomi-settings-note--info {
+    background-color: color-mix(in srgb, var(--boomi-accent, var(--boomi-input-border-focus, #6366f1)) 12%, transparent);
+  }
+  .boomi-settings-note--warn {
+    margin-bottom: 0.5rem;
+  }
+
+  /* Secret box: password input with the eye button inside its right edge */
+  .boomi-settings-secret {
+    position: relative;
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+  .boomi-settings-secret > .boomi-input {
+    padding-right: 2.5rem;
+  }
+  .boomi-settings-eye {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 0.5rem;
+    background: transparent;
+    border: 0;
+    color: var(--boomi-form-helper-fg, #6b7280);
+  }
+  .boomi-settings-eye:hover:not(:disabled) {
+    color: var(--boomi-input-fg, currentColor);
+  }
+  .boomi-settings-eye:focus-visible,
+  .boomi-settings-help-btn:focus-visible {
+    outline: 2px solid var(--boomi-input-outline-focus, var(--boomi-input-border-focus, currentColor));
+    outline-offset: 2px;
+  }
+
+  /* "?" help button and its popover */
+  .boomi-settings-help {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+  }
+  .boomi-settings-help-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border-radius: 9999px;
+    border: 1px solid var(--boomi-accent, var(--boomi-input-border-focus, #6366f1));
+    background-color: transparent;
+    color: var(--boomi-accent, var(--boomi-input-border-focus, #6366f1));
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .boomi-settings-help-btn:hover,
+  .boomi-settings-help-btn[aria-expanded="true"] {
+    background-color: var(--boomi-accent, var(--boomi-input-border-focus, #6366f1));
+    color: var(--boomi-input-bg, #fff);
+  }
+  .boomi-settings-popover:focus {
+    outline: none;
+  }
+  .boomi-settings-popover {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    width: min(22rem, calc(100vw - 2rem));
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--boomi-menu-border, #e5e7eb);
+    border-radius: var(--boomi-menu-radius, 0.5rem);
+    background-color: var(--boomi-menu-bg, #fff);
+    color: var(--boomi-menu-fg, #374151);
+    box-shadow: var(--boomi-menu-shadow, 0 10px 24px rgba(0, 0, 0, 0.18));
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
   /* ===== SweetAlert2 (confirm and alert dialogs) ===== */
   /* Toast notifications — themeable via --boomi-toast-* custom properties.
      Swal renders toasts on document.body, so these rules + the resolved vars
