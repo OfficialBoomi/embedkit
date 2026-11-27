@@ -78,6 +78,24 @@ function deriveLegacyFields(
 }
 
 /**
+ * Where the old merged group of a record puts each key and what it shows there: 1.9.1's order and
+ * value, which the old look keeps when it folds a key shared by several components.
+ */
+function mergedGroupIndex(record: ExtensionRecord): Map<string, { index: number; value?: string }> {
+  const out = new Map<string, { index: number; value?: string }>();
+  for (const group of record.processProperties?.ProcessProperty ?? []) {
+    for (const v of group?.ProcessPropertyValue ?? []) {
+      if (!nonEmpty(v?.key) || out.has(v.key)) continue;
+      out.set(v.key, {
+        index: out.size,
+        ...(isSecretValue(v) ? {} : { value: typeof v.value === 'string' ? v.value : '' }),
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * A loaded field can carry the `edit` of a save (the form is re-seeded with the records it just
  * saved). The model shows the edited state and never keeps the `edit` itself, so the next save
  * starts clean: `{ value }` gives that value with Use default off; `{ useDefault: true }` gives
@@ -120,9 +138,16 @@ export function buildFields(records: ExtensionRecord[] | undefined | null, ctx: 
   (records ?? []).forEach((record, recordIndex) => {
     if (!record) return;
     if (Array.isArray(record.fields)) {
+      const mergedGroup = mergedGroupIndex(record);
       for (const f of record.fields) {
         if (!f || !nonEmpty(f.id)) continue;
-        fields.push(applyLoadedEdit({ ...f, processIds: Array.isArray(f.processIds) ? f.processIds : [], uid: fieldUid(recordIndex, f.id), recordIndex }));
+        const model: ModelField = { ...f, processIds: Array.isArray(f.processIds) ? f.processIds : [], uid: fieldUid(recordIndex, f.id), recordIndex };
+        const merged = f.kind === 'processProperty' && nonEmpty(f.key) ? mergedGroup.get(f.key) : undefined;
+        if (merged) {
+          model.mergedIndex = merged.index;
+          if (merged.value !== undefined) model.mergedValue = merged.value;
+        }
+        fields.push(applyLoadedEdit(model));
       }
     } else {
       legacyServer = true;

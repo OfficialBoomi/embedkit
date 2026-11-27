@@ -81,12 +81,16 @@ export function buildSaveBody(input: BuildSaveBodyInput): SaveBody {
   for (const f of fields) {
     const edit = fieldEdit(f, state, timeZone);
     if (!edit) continue;
-    editsByUid.set(f.uid, edit);
+    // A folded box (old look, a key held by several components) edits every one of them.
+    const targets = f.foldedFields && f.foldedFields.length > 0 ? f.foldedFields : [f.field];
+    for (const t of targets) editsByUid.set(t.uid, edit);
     if (f.kind === 'processProperty') {
-      const componentId = f.field.componentId ?? '';
-      const key = f.field.key ?? '';
-      if (!updatedProperties.some((p) => p.componentId === componentId && p.key === key)) {
-        updatedProperties.push({ componentId, key });
+      for (const t of targets) {
+        const componentId = t.componentId ?? '';
+        const key = t.key ?? '';
+        if (!updatedProperties.some((p) => p.componentId === componentId && p.key === key)) {
+          updatedProperties.push({ componentId, key });
+        }
       }
     } else {
       const name = f.field.name ?? '';

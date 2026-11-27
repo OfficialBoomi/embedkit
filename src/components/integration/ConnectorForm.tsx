@@ -415,14 +415,9 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
 
     /**
      * Ids of the settings controls. The old look keeps today's ids (`processPropForm-combined-<key>`);
-     * a key that two components share gets its component id as well, so ids stay unique.
+     * it has one box per key, so they stay unique. The form keys everything by the box's uid; the
+     * core applies an edit to every component folded into the box.
      */
-    const keyCounts = new Map<string, number>();
-    for (const f of settingsFields) {
-      if (f.kind !== 'processProperty') continue;
-      const k = `${f.recordIndex}:${f.field.key ?? ''}`;
-      keyCounts.set(k, (keyCounts.get(k) ?? 0) + 1);
-    }
     const controlNames = (f: ResolvedField): { id: string; name: string } => {
       if (newLook) {
         return { id: `boomi-pp-${safeId(f.uid)}`, name: (f.kind === 'processProperty' ? f.field.key : f.field.name) ?? f.uid };
@@ -432,10 +427,8 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
         return { id: `processPropForm-dynamic-${name}`, name };
       }
       const key = f.field.key ?? '';
-      const shared = (keyCounts.get(`${f.recordIndex}:${key}`) ?? 0) > 1;
-      const name = shared ? `${f.field.componentId ?? ''}-${key}` : key;
       const group = f.field.legacy ? f.field.componentId ?? 'combined' : 'combined';
-      return { id: `processPropForm-${group}-${name}`, name };
+      return { id: `processPropForm-${group}-${key}`, name: key };
     };
 
     return (

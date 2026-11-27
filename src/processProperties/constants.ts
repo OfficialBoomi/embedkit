@@ -31,3 +31,8 @@ export const DEFAULT_DYNAMIC_TITLE = 'Dynamic Process Properties';
 
 /** Name of the group the merged view puts every process property in. */
 export const COMBINED_GROUP_ID = 'combined';
+
+/** Tooltip of the shared icon on a box that stands for the same key in several components. */
+export function sharedPropertyTooltip(componentNames: string[]): string {
+  return `Shared property. Saving updates it in: ${componentNames.join(', ')}.`;
+}

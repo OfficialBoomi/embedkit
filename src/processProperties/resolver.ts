@@ -198,6 +198,101 @@ function resolveOne(
   };
 }
 
+/**
+ * Old look: process properties that share a key across components become one box, as 1.9.1 showed
+ * them. Each underlying field is resolved first (rules apply to it as usual), then folded:
+ * hidden only when every one is hidden, read-only when any is, required when any is (after hidden
+ * and read-only), and the look of the box (label, help text, placeholder, pattern, classes, order)
+ * from the underlying field whose value is shown. The shown value and the order are the old
+ * merged group's. A key held by one component stays as it is. DPPs are not folded.
+ */
+function foldSharedKeys(resolved: ResolvedField[]): ResolvedField[] {
+  // Within a record: process properties in the old merged group's order, then DPPs.
+  const recordOrder: number[] = [];
+  for (const f of resolved) if (!recordOrder.includes(f.recordIndex)) recordOrder.push(f.recordIndex);
+  const ordered: ResolvedField[] = [];
+  for (const recordIndex of recordOrder) {
+    const inRecord = resolved.filter((f) => f.recordIndex === recordIndex);
+    const props = inRecord
+      .filter((f) => f.kind === 'processProperty')
+      .map((f, i) => ({ f, i }))
+      .sort((a, b) => (a.f.field.mergedIndex ?? Infinity) - (b.f.field.mergedIndex ?? Infinity) || a.i - b.i)
+      .map((x) => x.f);
+    ordered.push(...props, ...inRecord.filter((f) => f.kind !== 'processProperty'));
+  }
+
+  const groups = new Map<string, ResolvedField[]>();
+  for (const f of ordered) {
+    if (f.kind !== 'processProperty' || !nonEmpty(f.field.key)) continue;
+    const id = `${f.recordIndex}:${f.field.key}`;
+    const list = groups.get(id);
+    if (list) list.push(f);
+    else groups.set(id, [f]);
+  }
+
+  const out: ResolvedField[] = [];
+  const done = new Set<string>();
+  for (const f of ordered) {
+    const id = f.kind === 'processProperty' && nonEmpty(f.field.key) ? `${f.recordIndex}:${f.field.key}` : '';
+    const members = id ? groups.get(id)! : [];
+    if (members.length < 2) {
+      out.push(f);
+    } else if (!done.has(id)) {
+      done.add(id);
+      out.push(foldMembers(members));
+    }
+  }
+  return out;
+}
+
+function foldMembers(members: ResolvedField[]): ResolvedField {
+  const first = members[0].field;
+  const anySecret = members.some((m) => m.input === 'secret');
+  const merged = first.mergedValue;
+  const carried = members.map((m) => m.field.value).find(nonEmpty);
+  const shown = anySecret ? undefined : nonEmpty(merged) ? merged : carried;
+  // The look comes from a visible field: the first whose value is the shown one, else the first
+  // visible one. Only when every field is hidden does a hidden one stand in (the box is hidden too).
+  const pool = members.some((m) => !m.hidden) ? members.filter((m) => !m.hidden) : members;
+  const rep = pool.find((m) => shown !== undefined && m.field.value === shown) ?? pool[0];
+
+  const names: string[] = [];
+  for (const m of members) {
+    const name = nonEmpty(m.field.componentName) ? m.field.componentName : m.field.componentId ?? '';
+    if (!names.includes(name)) names.push(name);
+  }
+  const processIds: string[] = [];
+  for (const m of members) for (const id of m.field.processIds) if (!processIds.includes(id)) processIds.push(id);
+
+  const model: ModelField = { ...rep.field, processIds, uid: rep.field.uid };
+  delete model.value;
+  if (shown !== undefined) model.value = shown;
+  if (anySecret) {
+    model.dataType = 'PASSWORD';
+    model.secretStored = members.some((m) => m.field.secretStored === true);
+  }
+  if (members.some((m) => m.field.differs)) model.differs = true;
+  if (members.some((m) => m.field.shared)) model.shared = true;
+
+  const hidden = members.every((m) => m.hidden);
+  const readOnly = !hidden && members.some((m) => m.readOnly);
+  const visible = !hidden;
+  const required = members.some((m) => m.required) && visible && !readOnly;
+  return {
+    ...rep,
+    uid: rep.uid,
+    field: model,
+    hidden,
+    readOnly,
+    visible,
+    required,
+    showUseDefault: false,
+    input: anySecret ? 'secret' : rep.input,
+    foldedFields: members.map((m) => m.field),
+    sharedComponents: names,
+  };
+}
+
 /** Ordered fields first, lowest first; ties and fields without an order keep their model order. */
 function sortFields(fields: ResolvedField[]): ResolvedField[] {
   return fields
@@ -299,7 +394,8 @@ export function resolveFields(fields: ModelField[], input: ResolveInput): Resolv
   const rules = compileRules(config?.processProperties?.rules);
   const defaultTitle = input.defaultTitle || DEFAULT_PROPERTIES_TITLE;
 
-  const resolved = (fields ?? []).map((f) => resolveOne(f, options, config, rules, packName));
+  const each = (fields ?? []).map((f) => resolveOne(f, options, config, rules, packName));
+  const resolved = options.newLook ? each : foldSharedKeys(each);
 
   const indices: number[] = [];
   for (const f of resolved) if (!indices.includes(f.recordIndex)) indices.push(f.recordIndex);

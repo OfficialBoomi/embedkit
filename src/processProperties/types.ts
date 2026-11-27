@@ -69,6 +69,10 @@ export type ModelField = PropertyField & {
   recordIndex: number;
   /** True when derived from the old merged group because the record carried no `fields`. */
   legacy?: boolean;
+  /** Process properties: position of the key in the record's old merged group (what 1.9.1 shows first). */
+  mergedIndex?: number;
+  /** Process properties: the value the old merged group shows for the key (not for a secret). */
+  mergedValue?: string;
 };
 
 export type BuildFieldsContext = {
@@ -156,6 +160,17 @@ export type ResolvedField = {
   attrs?: ProcessPropertyRuleAttributes['attrs'];
   /** Position inside a card, when a rule set a valid one. */
   order?: number;
+  /**
+   * Old look only: the fields of the components that share this key, folded into this one box
+   * (first seen first). Saving a change here edits every one of them. Absent when nothing was folded.
+   */
+  foldedFields?: ModelField[];
+  /**
+   * Names of the components that share this key, first seen first (a name that is missing falls
+   * back to the component id). Set only on a folded field; the form shows a shared icon with
+   * `sharedPropertyTooltip(sharedComponents)`.
+   */
+  sharedComponents?: string[];
 };
 
 /** A group of fields shown together. */

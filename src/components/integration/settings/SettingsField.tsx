@@ -15,12 +15,14 @@ import {
   SECRET_STORED_NOTE,
   SECRET_STORED_PLACEHOLDER,
   SET_BY_PROCESS_TEXT,
+  sharedPropertyTooltip,
   USES_DEFAULT_TEXT,
   initialText,
   type FieldState,
   type ResolvedField,
 } from '../../../processProperties';
 import HelpPopover from './HelpPopover';
+import SharedIcon from './SharedIcon';
 import SecretInput from './SecretInput';
 import { CheckboxInput, DateInput, SelectInput, TextInput } from './TypedInputs';
 import { DIFFERS_NOTICE, SECRET_USES_DEFAULT_TEXT, USE_DEFAULT_LABEL, useDefaultLabel } from './texts';
@@ -180,6 +182,9 @@ const SettingsField: React.FC<SettingsFieldProps> = ({
   );
   const popover = <HelpPopover id={inputId} label={f.label} paragraphs={popoverParagraphs} />;
   const hasPopover = popoverParagraphs.length > 0;
+  // Old look: one box that stands for the same key in several components.
+  const sharedNames = f.sharedComponents && f.sharedComponents.length > 1 ? f.sharedComponents : null;
+  const sharedIcon = sharedNames ? <SharedIcon id={inputId} text={sharedPropertyTooltip(sharedNames)} /> : null;
 
   const toggle = f.showUseDefault ? (
     <label className="boomi-settings-usedefault">
@@ -195,9 +200,10 @@ const SettingsField: React.FC<SettingsFieldProps> = ({
 
   return (
     <div className={[newLook ? 'boomi-settings-field' : '', f.classes.wrapClass ?? ''].join(' ').trim()}>
-      {hasPopover || newLook ? (
+      {hasPopover || sharedIcon || newLook ? (
         <div className="boomi-settings-labelrow">
           {labelEl}
+          {sharedIcon}
           {popover}
         </div>
       ) : (

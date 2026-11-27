@@ -57,13 +57,14 @@ There are two looks. Today's look is the default, so upgrading changes nothing a
 These need no configuration and no `uiVersion` change.
 
 - **Save writes only what the user changed.** Before, Save sent every value on the screen, which could overwrite values that other processes of the same integration held. Now an untouched field is never written. An edit to a component's property goes to every process that uses that component. This needs the matching server (see [Compatibility](#10-compatibility)).
+- **Shared keys stay one box in today's look.** Process properties that share a key across components (a copied component keeps its keys) show as one box, as in 1.9.1. Changing the box saves the value to every component that holds that key; an unchanged box writes nothing. A small "shared" icon next to the label has the tooltip "Shared property. Saving updates it in: <component names>." The box is hidden only when every property behind it is hidden, read-only when any is, and required when any is. The new look is unaffected, and its card per component with separate values is the way to keep different values for the same key.
 - **A proper secret box.** A property of type `PASSWORD` is a password input with an eye button. The eye shows only what the user typed, never a stored value. When a secret is already stored, the box is empty with the placeholder "Saved. Type to replace." and a "?" button next to the label explains it. Leaving the box empty keeps the stored secret (it is never written), and a stored secret counts as filled for a required field. A rule's `placeholder` replaces the placeholder text. In the new look, removing a stored secret goes through **Use default**.
 
 ---
 
 ## 3. The new look
 
-**One card per component**, titled with the component's name (or `processProperties.groups['<component name>'].title`). Every card is visible. Fields keep the author's order unless a rule sets `order`. A card whose fields are all hidden is not shown.
+**One card per component**, titled with the component's name (or `processProperties.groups['<component name>'].title`). Every card is visible, and a key held by several components is a separate field, with its own value, in each card. Fields keep the author's order unless a rule sets `order`. A card whose fields are all hidden is not shown.
 
 **Typed inputs**
 

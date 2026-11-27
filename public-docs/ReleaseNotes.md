@@ -24,6 +24,7 @@
 
   **Changes for every embed** (no opt-in)
   - ✅ **Save writes only what the user changed:** Before, Save sent every value on the screen and could overwrite values that other processes of the same integration held. An untouched field is no longer written. Needs `embedkit-server` 1.6.0 or later (see Upgrade notes).
+  - ✅ **One box for a key shared by components:** In today's look, process properties that share a key across components show as one box with a small shared icon, as in 1.9.1. A change is saved to every component holding that key, and an unchanged box writes nothing.
   - ✅ **A secret box:** A password property is a password input with an eye button that shows only what the user typed. A stored secret shows an empty box with the placeholder "Saved. Type to replace." and a "?" note next to the label. An empty box keeps the stored secret.
   - ✅ **Secret values stay out of logs:** The SDK request log redacts the values of secret process properties and encrypted connection fields, and the server's save debug log prints counts only. Needs `embedkit-server` 1.6.0 or later (`@boomi/embedkit-sdk` 1.7.0).
   - ✅ **Fewer requests for settings-only packs:** A pack with no connections makes no save request when nothing changed, and a save there no longer re-runs the map function browse.

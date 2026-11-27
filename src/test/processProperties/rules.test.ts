@@ -362,7 +362,7 @@ describe('old config paths as aliases', () => {
 
   it('apply to every property field with that key, in any component', () => {
     const f = [pp('c1', 'TenantName', { componentName: 'A' }), pp('c2', 'TenantName', { componentName: 'B' })];
-    const r = run([record(f)], cfgFor(OLD, undefined, aliasCfg)).resolved;
+    const r = run([record(f)], cfgFor(NEW, undefined, aliasCfg)).resolved;
     expect(r.map((x) => x.label)).toEqual(['Tenant', 'Tenant']);
   });
 
