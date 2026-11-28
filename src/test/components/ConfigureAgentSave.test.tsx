@@ -171,6 +171,25 @@ describe('Save on the agent panel', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it('a reply with failures is a failed save: the panel stays open with the platform reason, no event', async () => {
+    updateFromCombined.mockResolvedValue({ updated: 0, skipped: 0, failed: 1, failures: [{ error: 'Bad Request' }], updatedExtensions: {} });
+    open();
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(screen.getByRole('alertdialog').textContent).toContain('Bad Request'));
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(events).toHaveLength(0);
+  });
+
+  it('a reply with failed 0 saves as before', async () => {
+    updateFromCombined.mockResolvedValue({ updated: 1, skipped: 0, failed: 0, failures: [], updatedExtensions: {} });
+    open();
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(events).toHaveLength(1);
+  });
+
   it('gives the form its component key, the pack name and the Agent Properties heading', () => {
     open();
     expect(form.props).toMatchObject({ componentKey: 'pack-1', packName: 'Agent Pack', propertiesName: 'Agent Properties' });

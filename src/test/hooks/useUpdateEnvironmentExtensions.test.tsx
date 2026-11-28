@@ -76,6 +76,19 @@ describe('updateFromCombined refreshMaps', () => {
     );
   });
 
+  it('does not run the map browse when the platform rejected the save, and returns the result unchanged', async () => {
+    const rejected = { updated: 0, skipped: 0, failed: 1, failures: [{ error: 'Bad Request' }], updatedExtensions: {} };
+    updateEnvironmentExtensions.mockResolvedValue(rejected);
+    const { result } = renderHook(() => useUpdateEnvironmentExtensions());
+    const out = await call(() => result.current.updateFromCombined(originals, edited, 'env-1', 'ipi-1', false));
+    expect(out).toBe(rejected);
+    expect(mapFunctionBrowse).not.toHaveBeenCalled();
+    // a reply with failed 0 still runs it
+    updateEnvironmentExtensions.mockResolvedValue({ updated: 1, skipped: 0, failed: 0, failures: [], updatedExtensions: {} });
+    await call(() => result.current.updateFromCombined(originals, edited, 'env-1', 'ipi-1', false));
+    expect(mapFunctionBrowse).toHaveBeenCalledTimes(1);
+  });
+
   it('still rejects missing ids', async () => {
     const { result } = renderHook(() => useUpdateEnvironmentExtensions());
     await expect(call(() => result.current.updateFromCombined(originals, edited, '', 'ipi-1'))).rejects.toThrow('required');

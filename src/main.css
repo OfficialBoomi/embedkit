@@ -1604,6 +1604,32 @@
   .boomi-settings-control > .boomi-settings-note {
     flex-basis: 100%;
   }
+  /* New look: each input gets a width that fits its type; labels stay above. A narrower card or a
+     small screen makes the input fill the card. Checkboxes keep their natural size. */
+  .boomi-settings-control > .boomi-settings-input--text {
+    max-width: var(--boomi-settings-input-max-width-text, 32rem);
+  }
+  .boomi-settings-control > .boomi-settings-secret {
+    max-width: var(--boomi-settings-input-max-width-secret, 32rem);
+  }
+  .boomi-settings-control > .boomi-settings-input--select {
+    max-width: var(--boomi-settings-input-max-width-select, 24rem);
+  }
+  .boomi-settings-control > .boomi-settings-input--date {
+    max-width: var(--boomi-settings-input-max-width-date, 14rem);
+  }
+  .boomi-settings-control > .boomi-settings-input--number {
+    max-width: var(--boomi-settings-input-max-width-number, 12rem);
+  }
+  @media (max-width: 640px) {
+    .boomi-settings-control > .boomi-settings-input--text,
+    .boomi-settings-control > .boomi-settings-secret,
+    .boomi-settings-control > .boomi-settings-input--select,
+    .boomi-settings-control > .boomi-settings-input--date,
+    .boomi-settings-control > .boomi-settings-input--number {
+      max-width: none;
+    }
+  }
   .boomi-settings-usedefault {
     display: inline-flex;
     align-items: center;
@@ -3206,6 +3232,13 @@
     --boomi-scrollbar-thumb-hover:  color-mix(in srgb, var(--boomi-accent, #6366f1) 28%, transparent);
     --boomi-scrollbar-thumb-active: color-mix(in srgb, var(--boomi-accent, #6366f1) 40%, transparent);
     --boomi-scrollbar-corner:       transparent; /* avoids hard square in corners */
+
+    /* Settings form (new look): widest an input gets on a wide screen, by type */
+    --boomi-settings-input-max-width-text: 32rem;
+    --boomi-settings-input-max-width-secret: 32rem;
+    --boomi-settings-input-max-width-select: 24rem;
+    --boomi-settings-input-max-width-date: 14rem;
+    --boomi-settings-input-max-width-number: 12rem;
 
     /* Cross reference table editor colours (the grid, its toolbar and the find bar) */
     --boomi-crt-fg: var(--boomi-page-fg-color);

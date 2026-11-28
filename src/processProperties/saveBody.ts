@@ -44,6 +44,7 @@ export type BuildSaveBodyInput = {
  *   a non-secret property or a DPP.
  * - A secret is edited only by a non-empty typed value; an empty box means no change.
  * - A date is sent as local midnight in UTC; a date that is not a valid day is ignored.
+ * - A select that allows custom values and gets a value outside its list: `{ value, allowCustom: true }`.
  */
 export function fieldEdit(f: ResolvedField, state: FormState, timeZone?: string): PropertyFieldEdit | null {
   if (f.hidden || f.readOnly || !f.visible) return null;
@@ -68,6 +69,10 @@ export function fieldEdit(f: ResolvedField, state: FormState, timeZone?: string)
   }
   const value = toWireValue(f, text, timeZone);
   if (f.input === 'date' && text !== '' && value === '') return null;
+  // A value outside the allowed list, permitted by a rule, is marked so the platform accepts it.
+  if (f.input === 'select' && f.allowCustom && value !== '' && !f.selectOptions.some((o) => o.value === value)) {
+    return { value, allowCustom: true };
+  }
   return { value };
 }
 

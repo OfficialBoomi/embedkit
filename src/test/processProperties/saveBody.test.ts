@@ -383,3 +383,50 @@ describe('saving again with the records that were just saved', () => {
     expect(body.combinedEdited[0].fields!.some((f) => 'edit' in f)).toBe(false);
   });
 });
+
+describe('allowCustom edits', () => {
+  const list = [{ label: 'United States', value: 'us' }, { label: 'Europe', value: 'eu' }];
+  const rec = () => record([pp('c', 'Region', { allowedValues: list, value: 'us', useDefault: false })]);
+  const rule = (extra: any) => cfgFor(NEW, { rules: [{ match: { key: 'Region' }, ...extra }] });
+
+  it('a value outside the list, where a rule allows it, is marked allowCustom', () => {
+    const s = setup([rec()], rule({ allowCustom: true }));
+    s.set(get(s.resolved, 'Region'), { text: 'apac' });
+    expect(editsOf(s.save())).toEqual({ Region: { value: 'apac', allowCustom: true } });
+  });
+
+  it('a value from the list is a plain edit, even when custom values are allowed', () => {
+    const s = setup([rec()], rule({ allowCustom: true }));
+    s.set(get(s.resolved, 'Region'), { text: 'eu' });
+    expect(editsOf(s.save())).toEqual({ Region: { value: 'eu' } });
+  });
+
+  it('without allowCustom the edit is unchanged', () => {
+    const s = setup([rec()], cfgFor(NEW));
+    s.set(get(s.resolved, 'Region'), { text: 'apac' });
+    expect(editsOf(s.save())).toEqual({ Region: { value: 'apac' } });
+  });
+
+  it('a cleared value and Use default are never marked', () => {
+    const s = setup([rec()], rule({ allowCustom: true }));
+    s.set(get(s.resolved, 'Region'), { text: '' });
+    expect(editsOf(s.save())).toEqual({ Region: { value: '' } });
+    const s2 = setup([rec()], rule({ allowCustom: true }));
+    s2.set(get(s2.resolved, 'Region'), { useDefault: true });
+    expect(editsOf(s2.save())).toEqual({ Region: { useDefault: true } });
+  });
+
+  it('a field that opened on its default and keeps a custom carried value writes it marked', () => {
+    const r = record([pp('c', 'Region', { allowedValues: list, value: 'legacy', useDefault: true })]);
+    const s = setup([r], rule({ allowCustom: true }));
+    s.set(get(s.resolved, 'Region'), { useDefault: false });
+    expect(editsOf(s.save())).toEqual({ Region: { value: 'legacy', allowCustom: true } });
+  });
+
+  it('a field that is not a select is never marked', () => {
+    const r = record([pp('c', 'Plain', { value: 'a' })]);
+    const s = setup([r], cfgFor(NEW, { rules: [{ match: {}, allowCustom: true }] }));
+    s.set(get(s.resolved, 'Plain'), { text: 'b' });
+    expect(editsOf(s.save())).toEqual({ Plain: { value: 'b' } });
+  });
+});

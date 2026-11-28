@@ -29,7 +29,7 @@ import Dialog from '../ui/Dialog';
 import logger from '../../logger.service';
 import Spinner from '../ui/Spinner';
 import { emitEmbedKitEvent } from '../../events.service';
-import { packHasConnections } from '../../hooks/environment-extensions/environmentExtensionsService';
+import { packHasConnections, updateFailureMessage } from '../../hooks/environment-extensions/environmentExtensionsService';
 import { extractUpdatedFieldKeys, extractUpdatedSettings } from '../../service/eventPayloadHelpers';
 
 /**
@@ -97,6 +97,12 @@ const ConfigureAgent = forwardRef<ConfigureAgentRef, ConfigureAgentProps>(({
     setIsLoading?.(val);
   };
 
+  // A reply that reports failures is a failed save: it goes the error path below (stays on the screen, no event).
+  const failIfRejected = (result: Parameters<typeof updateFailureMessage>[0]) => {
+    const message = updateFailureMessage(result);
+    if (message) throw new Error(message);
+  };
+
   const handleSubmit = async () => {
     setApiError(null);
     setLoading(true);
@@ -112,13 +118,13 @@ const ConfigureAgent = forwardRef<ConfigureAgentRef, ConfigureAgentProps>(({
       // creates the browse sessions Map Fields needs. A pack without connections (settings only) makes no call
       // when nothing was edited, and never runs the map browse.
       if (packHasConnections(connections)) {
-        await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+        failIfRejected(await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
           refreshMaps: true,
-        });
+        }));
       } else if (built.hasChanges || built.connectionChanged) {
-        await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+        failIfRejected(await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
           refreshMaps: false,
-        });
+        }));
       }
       emitEmbedKitEvent(
         'connection.extensions.updated',

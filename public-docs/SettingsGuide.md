@@ -46,7 +46,7 @@ There are two looks. Today's look is the default, so upgrading changes nothing a
 | Dynamic process properties | not shown | shown |
 | First wizard step | **Make Connections** | **Configure Settings** (settings, no connections), **Connections & Settings** (both), **Make Connections** (connections only) |
 
-**Which key.** Edit Connections and the wizard use the `componentKey` of the component that renders the list. The agent panel uses the agent pack's id, the same key as `agents[<packId>]`, so for an agent write `components['<packId>'].uiVersion` (only `uiVersion` is read from that entry). Settings hidden by a rule do not count when the wizard picks its step title.
+**Which key.** Edit Connections and the wizard use the `componentKey` of the component that renders the list. The agent panel uses the agent pack's id, the same key as `agents[<packId>]`, so for an agent write `components['<packId>'].uiVersion` (only `uiVersion` is read from that entry). Settings hidden by a rule do not count when the wizard picks its step title. In the new look the panel header follows the step: **Configure Settings** shows "Set the values this integration uses.", and **Connections & Settings** shows "Provide the connections and settings this integration uses." A title or description you set under `components[<key>].updateConnections` still wins.
 
 **Explicit options win.** `uiVersion` only sets defaults. `processProperties.helpText` and `processProperties.showDynamic` override the look's default in both looks, and every other option is independent of the version. Rules work in both looks.
 
@@ -77,6 +77,8 @@ These need no configuration and no `uiVersion` change.
 | With allowed values | drop-down: labels shown, values saved. Only listed values, unless a rule sets `allowCustom: true`, which adds an **Other value** entry with a soft warning |
 | Password | password box, as in [section 2](#2-what-every-embed-gets) |
 
+Inputs get a width that fits their type (text and password 32rem, drop-down 24rem, date 14rem, number 12rem) and fill the card on narrow screens. Change the widths with `--boomi-settings-input-max-width-text`, `-secret`, `-select`, `-date` and `-number` (see [Settings tokens](./ConfigurationReference.md#settings-new-look)). Today's look keeps full-width inputs.
+
 **Help text** is the property's help text from Boomi. `processProperties.helpText` (or a rule's `helpText` for one field) chooses `'below'` (under the field), `'popover'` (a "?" button next to the label, closed with Escape or an outside click) or `'none'`. Rules can match help text with `helpTextRegex` whatever the display.
 
 **Use default.** Every editable, non-required process property has a **Use default** toggle, as on Boomi's own screen. On, the input is disabled and shows the value the record carries, or "Uses the default" when it carries none. EmbedKit does not read the component's definition, so it cannot show a default the record does not carry. Off, the field is editable. The toggle starts on when the record says so, or says nothing and has no value (a fresh install).
@@ -87,7 +89,8 @@ These need no configuration and no `uiVersion` change.
 | Types or picks a value | that value |
 | Switches Use default on | the field returns to the author's default |
 | Switches Use default off | the value in the box, as the customer's own value, typed or not. An already-empty box writes nothing |
-| Clears a value | an empty value |
+| Clears a process property | the property returns to the author's default (the platform stores no empty value for a property) |
+| Clears a dynamic process property | an empty value, which acts as not set |
 | Secret: types a value | the new secret. An empty box writes nothing |
 | Hidden or read-only field | nothing; the stored value is kept as it is |
 
@@ -107,7 +110,7 @@ A top-level key of `boomi.config.js`. Every option is off until configured.
 | `helpText` | `'below' \| 'popover' \| 'none'` | `'below'` in the new look, `'none'` in today's | How help text shows. |
 | `showDynamic` | `boolean` | `true` in the new look, `false` in today's | Show dynamic process properties. |
 | `showSingleInstallDynamic` | `boolean` | `false` | Also show them for single-install packs. See [section 7](#7-dynamic-process-properties). |
-| `showSource` | `boolean` | `false` | New look: the source line on each card. |
+| `showSource` | `boolean` | `false` | New look: a line on each card saying how many processes use its values ("used by 2 processes"), with ", shared by single-install packs" added for a single-install pack. |
 | `title` | `string` | `'Process Properties'` (`'Agent Properties'` on the agent panel) | Today's look: heading of the single card. |
 | `groups` | `Record<componentName, { title?: string }>` | `{}` | New look: card title per component, keyed by component name. |
 
@@ -159,7 +162,7 @@ Every selector is optional and they are **all AND-ed**. An empty `match: {}` app
 | `placeholder` | `string` | Placeholder of text, number and password boxes. |
 | `stripMatch` | `boolean` | Removes the first match of the rule's own regex from what the user sees: the label for `labelRegex`, the help text for `helpTextRegex`, the name for `dppRegex`. No effect with other selectors. |
 | `helpText` | `'below' \| 'popover' \| 'none'` | Help text display for these fields. |
-| `allowCustom` | `boolean` | Drop-down fields only: adds the **Other value** entry. |
+| `allowCustom` | `boolean` | Drop-down fields only: adds the **Other value** entry. A custom value is written with the platform's value check turned off for that write, because the platform otherwise rejects a value outside the list. |
 | `inputMode` | HTML `inputmode` | Mobile keyboard hint on text, number and password boxes. |
 | `wrapClass`, `labelClass`, `inputClass`, `helperClass`, `errorClass` | `string` | Extra CSS classes on the field wrapper, label, input, help text and error text. |
 | `attrs` | `object` | Extra HTML attributes on the text, number, date and password boxes and the **Other value** box (not on the checkbox or the drop-down itself). `id`, `name`, `type`, `required`, `readOnly`, `value`, `defaultValue`, `onChange`, `onBlur`, `className`, `placeholder`, `pattern`, `inputMode`, `aria-invalid` and `aria-describedby` are not accepted. |
@@ -197,7 +200,7 @@ Warnings appear once in the browser console, prefixed `[EmbedKit] processPropert
 
 - **When they show.** In the new look, or with `processProperties.showDynamic: true`. They appear in a **Dynamic Process Properties** card after the component cards, use the same rules (`dpp`, `dppRegex`, `helpTextRegex`, `pack`, and the attributes) and the same Save.
 - **Never required** unless a rule says so. An empty value means the process decides ("Set by the process"). There is no Use default toggle.
-- **Run time.** A saved value reaches the process run, but a step in the process that sets the same property replaces it. An empty saved value behaves exactly like not set, so clearing a field is safe.
+- **Run time.** A saved value reaches the process run, but a step in the process that sets the same property replaces it. Clearing a field stores an empty value, which behaves exactly like not set, so it is safe.
 - **Single-install packs are hidden by default.** Single-install packs in one environment share one record, so their dynamic process properties are shared by every single-install integration in that environment: changing one value would change it for all of them. `showSingleInstallDynamic: true` (together with `showDynamic`) shows them, and the card then carries a fixed warning: "These values are shared by every single-install integration in this environment. Changing one changes it for all of them."
 - **Names that differ only in case** (`DPP_Shared` and `dpp_shared`) are one field, shown with the first spelling, because Boomi matches names without case.
 - A hidden dynamic property keeps its stored value.

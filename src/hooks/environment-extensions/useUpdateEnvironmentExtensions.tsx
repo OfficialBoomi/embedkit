@@ -100,6 +100,9 @@ export const useUpdateEnvironmentExtensions = () => {
           failed: result.failed,
         });
 
+        // A save the platform rejected has nothing to refresh: the caller shows the platform's reason.
+        if ((result?.failed ?? 0) > 0) return result;
+
         // A save that changed no connection leaves the map candidates as they are.
         if (options?.refreshMaps === false) return result;
 

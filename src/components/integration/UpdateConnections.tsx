@@ -16,6 +16,7 @@ import {
   useEffect,
   useState,
   useRef,
+  useMemo,
   forwardRef,
   useImperativeHandle,
 } from 'react';
@@ -32,7 +33,14 @@ import Dialog from '../ui/Dialog';
 import Page from '../core/Page';
 import logger from '../../logger.service';
 import { emitEmbedKitEvent } from '../../events.service';
-import { packHasConnections } from '../../hooks/environment-extensions/environmentExtensionsService';
+import {
+  type FirstStepInfo,
+  firstStepDescription,
+  firstStepInfoOf,
+  firstStepTitle,
+  packHasConnections,
+  updateFailureMessage,
+} from '../../hooks/environment-extensions/environmentExtensionsService';
 import { extractUpdatedFieldKeys, extractUpdatedSettings } from '../../service/eventPayloadHelpers';
 
 /**
@@ -68,6 +76,11 @@ export interface UpdateConnectionsProps {
   active: boolean;
   wizard: boolean;
   simple?: boolean;
+  /**
+   * What the wizard step holds, when the wizard already knows it. Used for the header in the new look; without it
+   * the header waits for the records to load.
+   */
+  stepInfo?: FirstStepInfo;
   onSubmit?: () => void;
   setIsLoading?: (val: boolean) => void;
   onBack?: () => void;
@@ -80,6 +93,7 @@ const UpdateConnections = forwardRef<UpdateConnectionsRef, UpdateConnectionsProp
     active,
     wizard,
     simple,
+    stepInfo: stepInfoProp,
     onSubmit,
     onBack,
     setIsLoading,
@@ -103,6 +117,12 @@ const UpdateConnections = forwardRef<UpdateConnectionsRef, UpdateConnectionsProp
   >({});
   const keyFor = (connectionId: string, fieldId: string) => `${connectionId}:${fieldId}`;
 
+  // A reply that reports failures is a failed save: it goes the error path below (stays on the screen, no event).
+  const failIfRejected = (result: Parameters<typeof updateFailureMessage>[0]) => {
+    const message = updateFailureMessage(result);
+    if (message) throw new Error(message);
+  };
+
   const handleSubmit = async () => {
     setApiError(null);
     try {
@@ -119,13 +139,13 @@ const UpdateConnections = forwardRef<UpdateConnectionsRef, UpdateConnectionsProp
       // creates the browse sessions Map Fields needs. A pack without connections (settings only) makes no call
       // when nothing was edited, and never runs the map browse.
       if (packHasConnections(connections)) {
-        await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+        failIfRejected(await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
           refreshMaps: true,
-        });
+        }));
       } else if (built.hasChanges || built.connectionChanged) {
-        await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+        failIfRejected(await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
           refreshMaps: false,
-        });
+        }));
       }
       emitEmbedKitEvent(
         'connection.extensions.updated',
@@ -351,21 +371,37 @@ const UpdateConnections = forwardRef<UpdateConnectionsRef, UpdateConnectionsProp
   }, [active, wizard, integration.environmentId, integration.id]);
 
 
+  // Wizard step in the new look: the header names what the step holds. A configured title or description wins.
+  const stepInfo = useMemo(
+    () =>
+      stepInfoProp ??
+      (wizard && !simple && connections
+        ? firstStepInfoOf(connections, boomiConfig, componentKey, integration.integrationPackName)
+        : null),
+    [stepInfoProp, wizard, simple, connections, boomiConfig, componentKey, integration.integrationPackName]
+  );
+  // Until the step is known, the wizard header shows only text the host configured (never the connections text).
+  const holdHeader = wizard && !simple && !stepInfo;
+  const derivedTitle = stepInfo && stepInfo.newLook && stepInfo.settings ? firstStepTitle(stepInfo) : undefined;
+  const derivedDesc = stepInfo ? firstStepDescription(stepInfo) : undefined;
   const showTitle = boomiConfig?.components?.[componentKey]?.updateConnections?.showTitle ?? true;
   const panelTitle =
-    boomiConfig?.components?.[componentKey]?.updateConnections?.title ?? 'Update Connections';
+    boomiConfig?.components?.[componentKey]?.updateConnections?.title ??
+    derivedTitle ??
+    (holdHeader ? undefined : 'Update Connections');
   const showDescription = boomiConfig?.components?.[componentKey]?.updateConnections?.showDescription ?? true;
   const panelDesc =
     boomiConfig?.components?.[componentKey]?.updateConnections?.description ??
-    'Please provide the necessary information to make connections to your target systems.';
+    derivedDesc ??
+    (holdHeader ? undefined : 'Please provide the necessary information to make connections to your target systems.');
 
   const bodyContent = (
     <>
       <div className={`${wizard && !simple ? 'boomi-update-wizard': 'boomi-update'}`}>
-        {(showTitle || showDescription) && (
+        {((showTitle && panelTitle) || (showDescription && panelDesc)) && (
           <div className="boomi-update-header">
-            {showTitle && <div className="boomi-update-title">{panelTitle}</div>}
-            {showDescription && <div className="boomi-update-desc">{panelDesc}</div>}
+            {showTitle && panelTitle && <div className="boomi-update-title">{panelTitle}</div>}
+            {showDescription && panelDesc && <div className="boomi-update-desc">{panelDesc}</div>}
           </div>
         )}
 

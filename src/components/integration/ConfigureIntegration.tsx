@@ -35,6 +35,7 @@ import { BrowseSessionStore } from '../../utils/browseSessionStore';
 import type { InitialRequest } from '../../utils/crt/crtProcesses';
 import logger from '../../logger.service';
 import { resolveSettings } from '../../processProperties';
+import { firstStepTitle } from '../../hooks/environment-extensions/environmentExtensionsService';
 
 type WizardStep = 'connections' | 'maps' | 'crossReferences' | 'schedule';
 import { emitEmbedKitEvent } from '../../events.service';
@@ -58,15 +59,6 @@ export interface ConfigureIntegrationProps {
   simple?: boolean;
   onBack: () => void;
   hostId?: string;
-}
-
-/**
- * Title of the first wizard step. The previous look always says "Make Connections"; the new look names what the
- * step holds: settings only, connections and settings, or connections only.
- */
-function connectionsStepTitle(info: { connections: boolean; settings: boolean; newLook: boolean }): string {
-  if (!info.newLook || !info.settings) return 'Make Connections';
-  return info.connections ? 'Connections & Settings' : 'Configure Settings';
 }
 
 const ConfigureIntegration: React.FC<ConfigureIntegrationProps> = ({
@@ -177,6 +169,7 @@ const ConfigureIntegration: React.FC<ConfigureIntegrationProps> = ({
         setIsLoading={setPageIsLoading}
         active={step === 'connections'}
         wizard={true}
+        stepInfo={firstStepInfo}
       />
     ),
     maps: (
@@ -215,7 +208,7 @@ const ConfigureIntegration: React.FC<ConfigureIntegrationProps> = ({
     ),
   };
   const labelFor: Record<WizardStep, string> = {
-    connections: connectionsStepTitle(firstStepInfo),
+    connections: firstStepTitle(firstStepInfo),
     maps: 'Map Fields',
     crossReferences: crtConfig?.title || 'Cross Reference Tables',
     schedule: 'Set Schedule / Run',

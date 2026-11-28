@@ -250,6 +250,54 @@ describe('Save with nothing edited, settings only, or a connection change', () =
     expect((updateFromCombined.mock.calls[0] as unknown[])[5]).toEqual({ refreshMaps: false });
   });
 
+  it('a reply with failures is a failed save: stays on the screen with the platform reason, no event, no success', async () => {
+    updateFromCombined.mockResolvedValue({ updated: 0, skipped: 0, failed: 1, failures: [{ error: 'Bad Request' }], updatedExtensions: {} });
+    const onSubmit = vi.fn();
+    render(<UpdateConnections componentKey="k" integration={integration} active wizard={false} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(screen.getByRole('alertdialog').textContent).toContain('Bad Request'));
+    expect(renderComponent).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(events).toHaveLength(0);
+  });
+
+  it('a reply with failures and no reason shows the standard message', async () => {
+    updateFromCombined.mockResolvedValue({ updated: 0, skipped: 0, failed: 2, failures: [], updatedExtensions: {} });
+    open();
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(screen.getByRole('alertdialog').textContent).toContain('Failed to update environment extensions'));
+    expect(renderComponent).not.toHaveBeenCalled();
+  });
+
+  it('the wizard step returns false on a reply with failures, and true when failed is 0', async () => {
+    const ref = createRef<UpdateConnectionsRef>();
+    const onSubmit = vi.fn();
+    render(<UpdateConnections ref={ref} componentKey="k" integration={integration} active wizard onSubmit={onSubmit} />);
+    updateFromCombined.mockResolvedValue({ updated: 0, skipped: 0, failed: 1, failures: [{ error: 'Bad Request' }], updatedExtensions: {} });
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await ref.current?.submit();
+    });
+    expect(ok).toBe(false);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(events).toHaveLength(0);
+    updateFromCombined.mockResolvedValue({ updated: 1, skipped: 0, failed: 0, failures: [], updatedExtensions: {} });
+    await act(async () => {
+      ok = await ref.current?.submit();
+    });
+    expect(ok).toBe(true);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(events).toHaveLength(1);
+  });
+
+  it('a reply with failed 0 saves as before', async () => {
+    updateFromCombined.mockResolvedValue({ updated: 1, skipped: 0, failed: 0, failures: [], updatedExtensions: {} });
+    open();
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(renderComponent).toHaveBeenCalledTimes(1));
+    expect(events).toHaveLength(1);
+  });
+
   it('gives the form the component key and the pack name', () => {
     open();
     expect(formPayload.props).toMatchObject({ componentKey: 'k', packName: 'Pack' });

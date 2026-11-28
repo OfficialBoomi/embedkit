@@ -15,6 +15,7 @@ import {
  } from '@boomi/embedkit-sdk';
 import logger from '../../logger.service';
 import { isReadyAsLoaded, resolveSettings } from '../../processProperties';
+import type { UpdateResult } from '@boomi/embedkit-sdk';
 
 /** ---------- Types ---------- */
 
@@ -138,6 +139,80 @@ export async function updateEditedWithErrors(
       : env;
   });
   return out;
+}
+
+const MAX_REASON_LENGTH = 300;
+
+/** The platform's "not a valid value" text, which lists its allowed values as Java objects. */
+const INVALID_VALUE = /^Value '([\s\S]*?)' for the process property '([\s\S]*?)' \(Key:([\s\S]*?)\) is not a valid value for:([\s\S]*)$/;
+
+/** Makes one platform reason readable: allowed values listed plainly, class names removed, whitespace and length tidied. */
+function cleanFailureReason(raw: string): string {
+  const text = raw.replace(/\s+/g, ' ').trim();
+  const m = INVALID_VALUE.exec(text);
+  if (m) {
+    const [, value, name, key, rest] = m;
+    const subject = name.trim() && name.trim() !== 'null' ? name.trim() : key.trim();
+    const head = `Value '${value}' is not allowed for ${subject}.`;
+    const allowed: string[] = [];
+    for (const p of rest.matchAll(/label=([\s\S]*?) value=([\s\S]*?)\s*\]/g)) {
+      const label = p[1].trim();
+      const val = p[2].trim();
+      allowed.push(label && label !== 'null' && label !== val ? `${label} (${val})` : val);
+    }
+    return cap(allowed.length > 0 ? `${head} Allowed values: ${allowed.join(', ')}.` : head);
+  }
+  return cap(text.replace(/\b(?:[A-Za-z_][\w$]*\.)+[A-Z][\w$]*@[0-9a-fA-F]+/g, '').replace(/\s+/g, ' ').trim());
+}
+
+function cap(text: string): string {
+  return text.length > MAX_REASON_LENGTH ? `${text.slice(0, MAX_REASON_LENGTH - 3).trimEnd()}...` : text;
+}
+
+/**
+ * The message of a failed save, or null when the result reports no failure. The platform's reasons are used
+ * when the failures carry them, each made readable and shown once (the same reason from several records
+ * repeats otherwise).
+ */
+export function updateFailureMessage(result: Pick<UpdateResult, 'failed' | 'failures'> | null | undefined): string | null {
+  if (!result || !(result.failed > 0)) return null;
+  const reasons = [...new Set((result.failures ?? []).map((f) => cleanFailureReason(f?.error ?? '')).filter(Boolean))];
+  return reasons.length > 0 ? reasons.join('; ') : 'Failed to update environment extensions';
+}
+
+/** What the first wizard step holds: connections, visible settings, and whether the new look is on. */
+export type FirstStepInfo = { connections: boolean; settings: boolean; newLook: boolean };
+
+/**
+ * Title of the first wizard step. The previous look always says "Make Connections"; the new look names what the
+ * step holds: settings only, connections and settings, or connections only.
+ */
+export function firstStepTitle(info: FirstStepInfo): string {
+  if (!info.newLook || !info.settings) return 'Make Connections';
+  return info.connections ? 'Connections & Settings' : 'Configure Settings';
+}
+
+/** Header description of the first wizard step in the new look, or undefined when the default text applies. */
+export function firstStepDescription(info: FirstStepInfo): string | undefined {
+  if (!info.newLook || !info.settings) return undefined;
+  return info.connections
+    ? 'Provide the connections and settings this integration uses.'
+    : 'Set the values this integration uses.';
+}
+
+/** What the first wizard step holds, from the loaded merged records. */
+export function firstStepInfoOf(
+  records: EnvExtMinimal[] | null | undefined,
+  boomiConfig: any,
+  componentKey: string,
+  packName?: string
+): FirstStepInfo {
+  const { result } = resolveSettings((records ?? []) as any, boomiConfig ?? {}, componentKey, { packName });
+  return {
+    connections: packHasConnections(records),
+    settings: result.fields.some((f) => f.visible),
+    newLook: result.options.newLook,
+  };
 }
 
 /** True when the loaded records carry at least one connection (any `connections.connection` entry). */

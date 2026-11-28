@@ -17,6 +17,7 @@ const ctx = vi.hoisted(() => ({
 }));
 const fetchExtensions = vi.hoisted(() => vi.fn());
 const getMaps = vi.hoisted(() => vi.fn());
+const stepProps = vi.hoisted(() => ({ stepInfo: undefined as unknown }));
 
 vi.mock('../../context/pluginContext', () => ({ usePlugin: () => ctx }));
 vi.mock('../../events.service', () => ({ emitEmbedKitEvent: vi.fn() }));
@@ -37,7 +38,8 @@ vi.mock('../../components/core/Page', () => ({
 }));
 vi.mock('../../components/ui/ToastNotification', () => ({ default: () => null }));
 vi.mock('../../components/integration/UpdateConnections', () => ({
-  default: forwardRef((_p, ref) => {
+  default: forwardRef((p: { stepInfo?: unknown }, ref) => {
+    stepProps.stepInfo = p.stepInfo;
     useImperativeHandle(ref, () => ({ submit: async () => true }), []);
     return <div />;
   }),
@@ -156,6 +158,17 @@ describe('whether the first step is there', () => {
 
   it('an older server (no fields) keeps the previous look and its step, even when the new look was asked for', async () => {
     expect(await stepLabels([legacyRecord([{ key: 'A' }])], config(NEW))).toEqual(['Make Connections', 'Set Schedule / Run']);
+  });
+});
+
+describe('the step info handed to the connections step', () => {
+  it('says what the step holds, so its header is right from the first render', async () => {
+    await stepLabels([record([pp('c', 'A')])], config(NEW));
+    expect(stepProps.stepInfo).toEqual({ connections: false, settings: true, newLook: true });
+    await stepLabels([record([pp('c', 'A')], withConnection)], config(NEW));
+    expect(stepProps.stepInfo).toEqual({ connections: true, settings: true, newLook: true });
+    await stepLabels([record([pp('c', 'A')], withConnection)], config(OLD));
+    expect(stepProps.stepInfo).toMatchObject({ connections: true, newLook: false });
   });
 });
 

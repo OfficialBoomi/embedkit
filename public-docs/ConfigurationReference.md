@@ -1499,6 +1499,18 @@ Each falls back to its built-in color when unset.
 | `--boomi-conn-btn-disabled-bg` | Disabled button background |
 | `--boomi-conn-btn-disabled-fg` | Disabled button text |
 
+### Settings (new look)
+
+Maximum input width by type on the [new settings look](./SettingsGuide.md#3-the-new-look). Inputs fill the card on screens up to 640px wide, and today's look keeps full-width inputs.
+
+| Token | Default | Description |
+|-------|---------|-------------|
+| `--boomi-settings-input-max-width-text` | `32rem` | Text boxes |
+| `--boomi-settings-input-max-width-secret` | `32rem` | Password boxes |
+| `--boomi-settings-input-max-width-select` | `24rem` | Drop-downs |
+| `--boomi-settings-input-max-width-date` | `14rem` | Date pickers |
+| `--boomi-settings-input-max-width-number` | `12rem` | Number boxes |
+
 ---
 
 ### Mapping Canvas

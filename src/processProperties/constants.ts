@@ -36,3 +36,28 @@ export const COMBINED_GROUP_ID = 'combined';
 export function sharedPropertyTooltip(componentNames: string[]): string {
   return `Shared property. Saving updates it in: ${componentNames.join(', ')}.`;
 }
+
+/** Label of the source line of a component card (new look, `showSource`). */
+export const SOURCE_COMPONENT_LABEL = 'Process Property component';
+
+/** Label of the source line of the dynamic section. */
+export const SOURCE_DYNAMIC_LABEL = 'Dynamic process properties';
+
+/** Suffix of a source line whose values come from the shared single-install record. */
+export const SOURCE_SHARED_SUFFIX = 'shared by single-install packs';
+
+/** "used by 1 process" or "used by N processes". */
+export function usedByProcesses(count: number): string {
+  return `used by ${count} ${count === 1 ? 'process' : 'processes'}`;
+}
+
+/**
+ * The source line of a card: `<label> · used by N processes`, with the single-install suffix where
+ * it applies. Undefined when there is nothing to say.
+ */
+export function sourceLine(label: string, processCount: number, shared: boolean): string | undefined {
+  const parts: string[] = [];
+  if (processCount > 0) parts.push(usedByProcesses(processCount));
+  if (shared) parts.push(SOURCE_SHARED_SUFFIX);
+  return parts.length > 0 ? `${label} \u00b7 ${parts.join(', ')}` : undefined;
+}

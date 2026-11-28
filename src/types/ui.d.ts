@@ -105,7 +105,7 @@ export type PropertyFieldKind = 'processProperty' | 'dynamicProcessProperty';
 
 /** A typed change to one field, set by the UI on Save only. */
 export type PropertyFieldEdit =
-  | { value: string }          // a typed value; '' clears
+  | { value: string; allowCustom?: true } // a typed value; '' clears. `allowCustom`: a value outside the allowed list that a rule permits
   | { useDefault: true };      // back to the default (properties only)
 
 /**

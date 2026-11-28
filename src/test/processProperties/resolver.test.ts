@@ -7,7 +7,7 @@
  * ordering and cards.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { SHARED_DYNAMIC_WARNING } from '../../processProperties/constants';
+import { SHARED_DYNAMIC_WARNING, SOURCE_COMPONENT_LABEL, sourceLine, usedByProcesses } from '../../processProperties/constants';
 import { resetWarnings } from '../../processProperties/warn';
 import { NEW, OLD, cfgFor, dpp, get, legacyRecord, pp, record, run } from './fixtures';
 
@@ -232,14 +232,40 @@ describe('cards: new look', () => {
     expect(result.records[1].cards[0].id).toBe('1:c');
   });
 
-  it('shows the source line only with showSource, listing process ids', () => {
+  it('shows the source line only with showSource, counting the processes and never naming them', () => {
     const rec = record([pp('c', 'A', { processIds: ['proc-a', 'proc-b'] }), dpp('D', { processIds: ['proc-a'] })]);
     const off = run([rec], cfgFor(NEW)).result.records[0].cards;
     expect(off.every((c) => c.source === undefined)).toBe(true);
     const on = run([rec], cfgFor(NEW, { showSource: true })).result.records[0].cards;
-    expect(on[0].source).toContain('proc-a');
-    expect(on[0].source).toContain('proc-b');
-    expect(on[1].source).toContain('proc-a');
+    expect(on[0].source).toBe('Process Property component \u00b7 used by 2 processes');
+    expect(on[1].source).toBe('Dynamic process properties \u00b7 used by 1 process');
+    expect(on.map((c) => c.source).join(' ')).not.toContain('proc-');
+  });
+
+  it('counts a process once across the fields of a card, and adds the single-install suffix', () => {
+    const rec = record([
+      pp('c', 'A', { processIds: ['p1', 'p2'] }),
+      pp('c', 'B', { processIds: ['p2'] }),
+      pp('d', 'S', { processIds: [''], shared: true }),
+      pp('e', 'M', { processIds: ['p1', ''], shared: true }),
+    ]);
+    const cards = run([rec], cfgFor(NEW, { showSource: true })).result.records[0].cards;
+    expect(cards.map((c) => c.source)).toEqual([
+      'Process Property component \u00b7 used by 2 processes',
+      'Process Property component \u00b7 shared by single-install packs',
+      'Process Property component \u00b7 used by 1 process, shared by single-install packs',
+    ]);
+  });
+
+  it('has no source line when the card has no process ids', () => {
+    const rec = record([pp('c', 'A', { processIds: [] })]);
+    expect(run([rec], cfgFor(NEW, { showSource: true })).result.records[0].cards[0].source).toBeUndefined();
+  });
+
+  it('builds the texts from constants', () => {
+    expect(usedByProcesses(1)).toBe('used by 1 process');
+    expect(usedByProcesses(3)).toBe('used by 3 processes');
+    expect(sourceLine(SOURCE_COMPONENT_LABEL, 0, false)).toBeUndefined();
   });
 });
 

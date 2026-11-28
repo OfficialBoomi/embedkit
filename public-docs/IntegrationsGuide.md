@@ -161,7 +161,7 @@ The wizard has up to three steps: **Make Connections**, **Map Fields** and **Set
 - **Make Connections** when there are no connections and no process properties to set (settings that a rule hides do not count; dynamic process properties count only where they are shown);
 - **Map Fields** when there are no maps.
 
-At [`uiVersion`](#2-ui-versions-adopting-new-ui-per-component) `'1.10.0'` or later the first step is named for what it holds: **Configure Settings** when the pack has settings and no connections, **Connections & Settings** when it has both, and **Make Connections** when it has connections only. Earlier UI versions always say **Make Connections**. The settings themselves are described in the [Settings guide](./SettingsGuide.md).
+At [`uiVersion`](#2-ui-versions-adopting-new-ui-per-component) `'1.10.0'` or later the first step is named for what it holds: **Configure Settings** when the pack has settings and no connections, **Connections & Settings** when it has both, and **Make Connections** when it has connections only. Earlier UI versions always say **Make Connections**. In the new look the panel header follows the step: "Set the values this integration uses." under **Configure Settings**, and "Provide the connections and settings this integration uses." under **Connections & Settings**. A title or description set under `components[<key>].updateConnections` still wins. The settings themselves are described in the [Settings guide](./SettingsGuide.md).
 
 **Set Schedule / Run** is always the last step. If a check fails, the step is kept so the step itself can show the error.
 

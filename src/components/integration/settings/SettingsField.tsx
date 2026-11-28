@@ -80,6 +80,8 @@ const SettingsField: React.FC<SettingsFieldProps> = ({
     'boomi-input w-full rounded-md p-2',
     f.readOnly ? 'boomi-input--readonly' : '',
     hasError ? 'boomi-input--error' : '',
+    // New look: a width that fits the type (see the `--boomi-settings-input-max-width-*` variables).
+    newLook ? `boomi-settings-input--${f.input}` : '',
     f.classes.inputClass ?? '',
   ]
     .join(' ')

@@ -3,7 +3,13 @@
  * @license BSD-2-Clause
  * @support https://bitbucket.org/officialboomi/embedkit
  */
-import { DEFAULT_DYNAMIC_TITLE, DEFAULT_PROPERTIES_TITLE } from './constants';
+import {
+  DEFAULT_DYNAMIC_TITLE,
+  DEFAULT_PROPERTIES_TITLE,
+  SOURCE_COMPONENT_LABEL,
+  SOURCE_DYNAMIC_LABEL,
+  sourceLine,
+} from './constants';
 import { buildFields } from './fieldModel';
 import { forceLegacyLook, resolveOptions } from './options';
 import {
@@ -318,10 +324,7 @@ function sourceText(label: string, fields: ResolvedField[]): string | undefined 
     }
     if (f.field.shared) shared = true;
   }
-  const parts: string[] = [];
-  if (ids.length > 0) parts.push(`${ids.length === 1 ? 'process' : 'processes'} ${ids.join(', ')}`);
-  if (shared) parts.push('shared by single-install packs');
-  return parts.length > 0 ? `${label} · ${parts.join(', ')}` : undefined;
+  return sourceLine(label, ids.length, shared);
 }
 
 function makeCard(
@@ -363,14 +366,14 @@ function buildCards(recordIndex: number, fields: ResolvedField[], options: Resol
       const name = list[0].field.componentName;
       const custom = name !== undefined ? options.groups[name]?.title : undefined;
       const title = nonEmpty(custom) ? custom : name || componentId;
-      cards.push(makeCard(recordIndex, componentId, 'component', title, list, options, 'Process Property component'));
+      cards.push(makeCard(recordIndex, componentId, 'component', title, list, options, SOURCE_COMPONENT_LABEL));
     }
   } else if (props.length > 0) {
     cards.push(makeCard(recordIndex, 'properties', 'properties', options.title ?? defaultTitle, props, options, 'Process Property components'));
   }
 
   if (dyns.length > 0) {
-    cards.push(makeCard(recordIndex, 'dynamic', 'dynamic', DEFAULT_DYNAMIC_TITLE, dyns, options, 'Dynamic process properties'));
+    cards.push(makeCard(recordIndex, 'dynamic', 'dynamic', DEFAULT_DYNAMIC_TITLE, dyns, options, SOURCE_DYNAMIC_LABEL));
   }
   return cards;
 }

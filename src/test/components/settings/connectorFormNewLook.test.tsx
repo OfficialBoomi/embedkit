@@ -36,7 +36,16 @@ describe('new look: cards', () => {
     const titles = Array.from(container.querySelectorAll('.boomi-settings-card .boomi-connector-heading')).map((h) => h.textContent);
     expect(titles).toEqual(['Order settings', 'Billing']);
     const sources = Array.from(container.querySelectorAll('.boomi-settings-source')).map((s) => s.textContent);
-    expect(sources).toEqual(['Process Property component · process p1', 'Process Property component · process p2']);
+    expect(sources).toEqual(['Process Property component · used by 1 process', 'Process Property component · used by 1 process']);
+    expect(sources.join(' ')).not.toMatch(/p1|p2/);
+  });
+
+  it('shows the dynamic section source line as a count of processes', () => {
+    const r = record([dpp('DPP_Run', { processIds: ['p1', 'p2'] })]);
+    const { container } = mount([r], cfgFor(NEW, { showSource: true }));
+    const text = container.querySelector('.boomi-settings-source')!.textContent!;
+    expect(text).toBe('Dynamic process properties · used by 2 processes');
+    expect(text).not.toMatch(/p1|p2/);
   });
 
   it('requires nothing unless a rule says so', () => {
@@ -110,7 +119,10 @@ describe('new look: typed inputs', () => {
     fireEvent.change(select, { target: { value: '__boomi_other__' } });
     expect(screen.getByRole('note').textContent).toContain('Not one of the listed values');
     fireEvent.change(screen.getByLabelText('Your own value'), { target: { value: 'apac' } });
-    expect(editOf(build()!, 'pp:c1:r')).toEqual({ value: 'apac' });
+    expect(editOf(build()!, 'pp:c1:r')).toEqual({ value: 'apac', allowCustom: true });
+    // A listed value stays a plain value.
+    fireEvent.change(select, { target: { value: 'eu' } });
+    expect(editOf(build()!, 'pp:c1:r')).toEqual({ value: 'eu' });
   });
 
   it('opens a stored custom value in the Other value box', () => {

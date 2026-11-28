@@ -27,10 +27,12 @@
   - ✅ **One box for a key shared by components:** In today's look, process properties that share a key across components show as one box with a small shared icon, as in 1.9.1. A change is saved to every component holding that key, and an unchanged box writes nothing.
   - ✅ **A secret box:** A password property is a password input with an eye button that shows only what the user typed. A stored secret shows an empty box with the placeholder "Saved. Type to replace." and a "?" note next to the label. An empty box keeps the stored secret.
   - ✅ **Secret values stay out of logs:** The SDK request log redacts the values of secret process properties and encrypted connection fields, and the server's save debug log prints counts only. Needs `embedkit-server` 1.6.0 or later (`@boomi/embedkit-sdk` 1.7.0).
+  - ✅ **A rejected save stays on the screen:** When the platform rejects a save, the screen now stays open and shows the error. Before, it reported success.
   - ✅ **Fewer requests for settings-only packs:** A pack with no connections makes no save request when nothing changed, and a save there no longer re-runs the map function browse.
 
   **New** (opt-in: `uiVersion: '1.10.0'`)
   - 🆕 **The new settings look:** one card per component; typed inputs (number, checkbox, date, and a drop-down for allowed values); help text; a **Use default** toggle on editable, optional properties (switching it on returns to the author's default; switching it off keeps the shown value as the customer's own); a notice when a value differs between the processes that use it; and nothing required unless a rule says so. The first wizard step is titled **Configure Settings** (settings only) or **Connections & Settings** (both).
+  - 🆕 **Input widths by type:** inputs get a width that fits their type on wide screens and fill the card on narrow ones. New `--boomi-settings-input-max-width-*` tokens (`text`, `secret`, `select`, `date`, `number`) change them. See [Settings tokens](./ConfigurationReference.md#settings-new-look).
   - 🆕 **Dynamic process properties** appear in their own card, never required, with the same rules and Save. An empty value means the process decides, and a saved value is replaced by a process step that sets the same property. Dates show the date only and are saved as local midnight, as Boomi's own screen does.
 
   **Opt-in** (nothing changes unless you configure it)
