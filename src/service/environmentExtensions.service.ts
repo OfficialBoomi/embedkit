@@ -44,8 +44,14 @@ export function useEnvironmentExtensionsService() {
     args: UpdateEnvExtensionsArgs,
   ): Promise<UpdateResult> {
     const { signal, ...body } = args;
+    // Counts only: the records carry typed secrets and connection credentials.
     logger.debug('Service: updateEnvironmentExtensions', {
-      body,
+      originals: body.originals?.length ?? 0,
+      combinedEdited: body.combinedEdited?.length ?? 0,
+      fieldsWithEdit: (body.combinedEdited ?? []).reduce(
+        (n, rec: any) => n + ((rec?.fields as Array<{ edit?: unknown }> | undefined)?.filter((f) => f?.edit !== undefined).length ?? 0),
+        0
+      ),
     });
     return http.post('/environment-extensions/update', body, { signal });
   }

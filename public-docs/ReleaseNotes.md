@@ -6,12 +6,52 @@
 
 ### Latest
 
-![Version](https://img.shields.io/badge/version-v1.9.1-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v1.10.0-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen?style=for-the-badge)
 
 ---
 
 ### All Releases
+
+<details open>
+  <summary><strong>v1.10.0</strong>: A secret box and a Save that writes only what the user changed for every embed, and an opt-in new settings screen with typed inputs, help text, Use default, rules and dynamic process properties</summary>
+
+  **Upgrade notes**
+  - **Needs `embedkit-server` 1.6.0 or later** (built on `@boomi/embedkit-sdk` **1.7.0**). With an older server the settings screen keeps today's look and today's save, even when `uiVersion` asks for the new look, and logs one console warning.
+  - **If you change no configuration**, users see today's settings screen, except for the secret box below.
+  - **Everything else is opt-in.** The new look is behind `components.<componentKey>.uiVersion: '1.10.0'` (for the agent configure panel, the key is the agent pack's id), and `processProperties` is off until you configure it. See the [Settings guide](./SettingsGuide.md).
+  - **Event subscribers:** `connection.extensions.updated` gains two optional fields. Nothing is renamed or removed.
+
+  **Changes for every embed** (no opt-in)
+  - ✅ **Save writes only what the user changed:** Before, Save sent every value on the screen and could overwrite values that other processes of the same integration held. An untouched field is no longer written. Needs `embedkit-server` 1.6.0 or later (see Upgrade notes).
+  - ✅ **One box for a key shared by components:** In today's look, process properties that share a key across components show as one box with a small shared icon, as in 1.9.1. A change is saved to every component holding that key, and an unchanged box writes nothing.
+  - ✅ **A secret box:** A password property is a password input with an eye button that shows only what the user typed. A stored secret shows an empty box with the placeholder "Saved. Type to replace." and a "?" note next to the label. An empty box keeps the stored secret.
+  - ✅ **Secret values stay out of logs:** The SDK request log redacts the values of secret process properties and encrypted connection fields, and the server's save debug log prints counts only. Needs `embedkit-server` 1.6.0 or later (`@boomi/embedkit-sdk` 1.7.0).
+  - ✅ **A rejected save stays on the screen:** When the platform rejects a save, the screen now stays open and shows the error. Before, it reported success.
+  - ✅ **Fewer requests for settings-only packs:** A pack with no connections makes no save request when nothing changed, and a save there no longer re-runs the map function browse.
+
+  **New** (opt-in: `uiVersion: '1.10.0'`)
+  - 🆕 **The new settings look:** one card per component; typed inputs (number, checkbox, date, and a drop-down for allowed values); help text; a **Use default** toggle on editable, optional properties (switching it on returns to the author's default; switching it off keeps the shown value as the customer's own); a notice when a value differs between the processes that use it; and nothing required unless a rule says so. The first wizard step is titled **Configure Settings** (settings only) or **Connections & Settings** (both).
+  - 🆕 **Input widths by type:** inputs get a width that fits their type on wide screens and fill the card on narrow ones. New `--boomi-settings-input-max-width-*` tokens (`text`, `secret`, `select`, `date`, `number`) change them. See [Settings tokens](./ConfigurationReference.md#settings-new-look).
+  - 🆕 **Dynamic process properties** appear in their own card, never required, with the same rules and Save. An empty value means the process decides, and a saved value is replaced by a process step that sets the same property. Dates show the date only and are saved as local midnight, as Boomi's own screen does.
+
+  **Opt-in** (nothing changes unless you configure it)
+  - 🆕 **`processProperties` rules:** `rules` pick fields with `match` selectors (`label`, `labelRegex`, `helpTextRegex`, `component`, `componentRegex`, `key`, `dpp`, `dppRegex`, `type`, `pack`) and set `label`, `hidden`, `readOnly`, `required`, `order`, `validation`, `placeholder`, `stripMatch`, `helpText`, `allowCustom`, `inputMode`, the CSS class options and `attrs`. Rules work on today's look too.
+  - 🆕 **More `processProperties` options:** `helpText` (`'below'`, `'popover'` or `'none'`), `showDynamic`, `showSingleInstallDynamic` (single-install packs share one record per environment, so their dynamic properties stay hidden unless you ask), `showSource`, `title` and `groups`.
+  - 🆕 **Old config still works:** `form['processPropForm-combined'][<key>]` and `form.connectorForm[<key>].validation` keep applying, before the rules. See [Moving from the old config](./SettingsGuide.md#9-moving-from-the-old-config).
+
+  **CDN**
+  - The CDN build 1.10.0 carries the same changes in the agent configure panel.
+
+  **For developers**
+  - 🆕 **Two optional event fields:** `connection.extensions.updated` adds `updatedProperties` (`{ componentId, key }[]`) and `updatedDynamicPropertyNames` (`string[]`), identifiers only. `updatedFieldKeys` is unchanged.
+  - 🆕 **A hook option:** `updateFromCombined` of `useUpdateEnvironmentExtensions` takes an optional last argument `{ refreshMaps }` (default `true`). `false` skips the map function browse after the update. Existing calls are unchanged.
+
+  **Docs**
+  - New [Settings guide](./SettingsGuide.md). [Integrations Guide](./IntegrationsGuide.md): the settings step of the setup wizard.
+  - [Configuration Reference](./ConfigurationReference.md): the `processProperties` option and the new event fields. Fixes: the `form.connectorForm` example showed `label` and `inputMode`, which are never read there (labels use `form['connectionForm-<connectionId>']`); the agent panel heading is set under `agents[<componentKey>].form.configureAgent`, not top-level `form`. Newly documented: `components[<key>].updateConnections` (`showTitle`, `title`, `showDescription`, `description`) and the per-field keys of `form['connectionForm-<connectionId>']` and `form['processPropForm-combined']`.
+
+</details>
 
 <details open>
   <summary><strong>v1.9.1</strong>: Cross Reference Tables screen polish: Cancel and Save at the top and in full screen, no pinned first column, and two new options</summary>

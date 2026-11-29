@@ -444,6 +444,12 @@ const cssVarOptions = [
   '--boomi-crt-new',
   '--boomi-crt-match',
   '--boomi-crt-match-edge',
+  // Settings form (new look)
+  '--boomi-settings-input-max-width-text',
+  '--boomi-settings-input-max-width-secret',
+  '--boomi-settings-input-max-width-select',
+  '--boomi-settings-input-max-width-date',
+  '--boomi-settings-input-max-width-number',
   // Maps
   '--boomi-map-line',
   '--boomi-map-line-width',

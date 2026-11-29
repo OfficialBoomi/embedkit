@@ -34,6 +34,8 @@ import { useMapExtensionsService } from '../../service/mapExtensions.service';
 import { BrowseSessionStore } from '../../utils/browseSessionStore';
 import type { InitialRequest } from '../../utils/crt/crtProcesses';
 import logger from '../../logger.service';
+import { resolveSettings } from '../../processProperties';
+import { firstStepTitle } from '../../hooks/environment-extensions/environmentExtensionsService';
 
 type WizardStep = 'connections' | 'maps' | 'crossReferences' | 'schedule';
 import { emitEmbedKitEvent } from '../../events.service';
@@ -70,12 +72,21 @@ const ConfigureIntegration: React.FC<ConfigureIntegrationProps> = ({
   const [currentStep, setCurrentStep] = useState(0);
   // Steps with something to configure; null while checking. Schedule is always last.
   const [checkedSteps, setCheckedSteps] = useState<WizardStep[] | null>(null);
+  // What the first step holds, for its title: connections, settings (visible process properties or
+  // dynamic ones), and whether the new look is on. Set with `checkedSteps`.
+  const [firstStepInfo, setFirstStepInfo] = useState<{ connections: boolean; settings: boolean; newLook: boolean }>({
+    connections: true,
+    settings: false,
+    newLook: false,
+  });
   const { fetchEnvironmentExtensions } = useEnvironmentExtensionsService();
   const { getMapExtensions } = useMapExtensionsService();
   const fetchExtRef = useRef(fetchEnvironmentExtensions);
   fetchExtRef.current = fetchEnvironmentExtensions;
   const getMapsRef = useRef(getMapExtensions);
   getMapsRef.current = getMapExtensions;
+  const boomiConfigRef = useRef(boomiConfig);
+  boomiConfigRef.current = boomiConfig;
 
   useEffect(() => {
     let cancelled = false;
@@ -88,13 +99,25 @@ const ConfigureIntegration: React.FC<ConfigureIntegrationProps> = ({
         getMapsRef.current({ integrationPackInstanceId, environmentId, isSingleInstall }),
       ]);
       // A failed check keeps the step, so the step itself shows the error.
-      const hasConnections = ext.status !== 'fulfilled' || ((ext.value as any)?.combined ?? []).some((e: any) =>
-        (e?.connections?.connection?.length ?? 0) > 0 ||
-        (e?.processProperties?.ProcessProperty ?? []).some((p: any) => (p?.ProcessPropertyValue?.length ?? 0) > 0));
+      const combined: any[] = ext.status === 'fulfilled' ? ((ext.value as any)?.combined ?? []) : [];
+      const hasConnectionFields = combined.some((e: any) => (e?.connections?.connection?.length ?? 0) > 0);
+      // Settings count when the settings core shows them: fields hidden by a rule do not, and dynamic ones do
+      // when they are shown (the new look, or `showDynamic`). The old look with no rules gives the same answer as
+      // "any process property value".
+      const { result: settingsResult } = resolveSettings(combined, boomiConfigRef.current, componentKey, {
+        packName: integration.integrationPackName,
+      });
+      const hasSettings = settingsResult.fields.some((f) => f.visible);
+      const hasConnections = ext.status !== 'fulfilled' || hasConnectionFields || hasSettings;
       const hasMaps = maps.status !== 'fulfilled' || BrowseSessionStore.attachSessionsAndPrune(maps.value ?? []).length > 0;
       if (ext.status === 'rejected') logger.warn('Wizard: connection check failed; keeping the step', ext.reason);
       if (maps.status === 'rejected') logger.warn('Wizard: map check failed; keeping the step', maps.reason);
       if (cancelled) return;
+      setFirstStepInfo({
+        connections: ext.status !== 'fulfilled' || hasConnectionFields,
+        settings: ext.status === 'fulfilled' && hasSettings,
+        newLook: settingsResult.options.newLook,
+      });
       setCheckedSteps([...(hasConnections ? ['connections' as const] : []), ...(hasMaps ? ['maps' as const] : []), 'schedule']);
       setCurrentStep(0);
     })();
@@ -146,6 +169,7 @@ const ConfigureIntegration: React.FC<ConfigureIntegrationProps> = ({
         setIsLoading={setPageIsLoading}
         active={step === 'connections'}
         wizard={true}
+        stepInfo={firstStepInfo}
       />
     ),
     maps: (
@@ -184,7 +208,7 @@ const ConfigureIntegration: React.FC<ConfigureIntegrationProps> = ({
     ),
   };
   const labelFor: Record<WizardStep, string> = {
-    connections: 'Make Connections',
+    connections: firstStepTitle(firstStepInfo),
     maps: 'Map Fields',
     crossReferences: crtConfig?.title || 'Cross Reference Tables',
     schedule: 'Set Schedule / Run',

@@ -17,6 +17,7 @@
 import { AgentConfig } from './agent.config';
 import { FormConfig } from './form.config';
 import { ComponentKeyConfig } from './component-key.config';
+import type { ProcessPropertiesConfig } from './process-properties.config';
 
 export type ModalOffsetConfig = {
   /** Horizontal translation in px/rem/etc (positive pushes right, negative left). */
@@ -60,6 +61,9 @@ export type PluginUiConfig = {
 
   /** Configuration settings for various forms in the plugin UI. */
   form?: Record<string, FormConfig>;
+
+  /** Process property and dynamic process property settings: rules, help text, grouping. */
+  processProperties?: ProcessPropertiesConfig;
 
   /** Configuration settings for various agents in the plugin UI. */
   agents?: Record<string, AgentConfig>;

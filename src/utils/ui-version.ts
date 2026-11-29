@@ -17,6 +17,8 @@ export const UI_VERSION_BASELINE = '1.6.1';
 export const UI_VERSIONS = {
   /** Add Integration catalog, connector icons and environment chip on cards, thin scrollbars. */
   CATALOG: '1.7.0',
+  /** Streamlined process property settings: typed inputs, help text, cards per component, Use default, dynamic properties. */
+  SETTINGS: '1.10.0',
 } as const;
 
 type Parts = [number, number, number];

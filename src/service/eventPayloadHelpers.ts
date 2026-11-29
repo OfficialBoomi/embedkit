@@ -40,3 +40,24 @@ export function extractUpdatedFieldKeys(payload: EnvExtMinimal[] | null | undefi
 
   return keys;
 }
+
+/** The identifying fields of a save, as the settings form reports them. Never carries values. */
+export type UpdatedSettingsInput = {
+  updatedProperties?: Array<{ componentId: string; key: string }> | null;
+  updatedDynamicPropertyNames?: string[] | null;
+};
+
+/**
+ * The optional `updatedProperties` and `updatedDynamicPropertyNames` of the
+ * `connection.extensions.updated` event, copied from the form's save result. Only
+ * identifiers are copied (a component id plus key, a dynamic property name), never values.
+ */
+export function extractUpdatedSettings(result: UpdatedSettingsInput | null | undefined): {
+  updatedProperties: Array<{ componentId: string; key: string }>;
+  updatedDynamicPropertyNames: string[];
+} {
+  return {
+    updatedProperties: (result?.updatedProperties ?? []).map((p) => ({ componentId: p.componentId, key: p.key })),
+    updatedDynamicPropertyNames: [...(result?.updatedDynamicPropertyNames ?? [])],
+  };
+}

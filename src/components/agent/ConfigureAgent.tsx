@@ -29,7 +29,8 @@ import Dialog from '../ui/Dialog';
 import logger from '../../logger.service';
 import Spinner from '../ui/Spinner';
 import { emitEmbedKitEvent } from '../../events.service';
-import { extractUpdatedFieldKeys } from '../../service/eventPayloadHelpers';
+import { packHasConnections, updateFailureMessage } from '../../hooks/environment-extensions/environmentExtensionsService';
+import { extractUpdatedFieldKeys, extractUpdatedSettings } from '../../service/eventPayloadHelpers';
 
 /**
  * @typedef ConfigureAgentRef
@@ -96,17 +97,35 @@ const ConfigureAgent = forwardRef<ConfigureAgentRef, ConfigureAgentProps>(({
     setIsLoading?.(val);
   };
 
+  // A reply that reports failures is a failed save: it goes the error path below (stays on the screen, no event).
+  const failIfRejected = (result: Parameters<typeof updateFailureMessage>[0]) => {
+    const message = updateFailureMessage(result);
+    if (message) throw new Error(message);
+  };
+
   const handleSubmit = async () => {
     setApiError(null);
     setLoading(true);
     try {
-      const payload = connectorFormRef.current?.validateAndSubmit();
-      if (!payload || !integration.environmentId) {
+      const built = connectorFormRef.current?.validateAndBuild();
+      if (!built || !integration.environmentId) {
         logger.warn('Connector form is invalid or missing environmentId');
         return false;
       }
+      const payload = built.combinedEdited;
       const isSingle = integration.installationType === 'SINGLE' || false;
-      await updateFromCombined(rawExtensions ?? [], payload ?? [], integration.environmentId, integration.id || '', isSingle);
+      // A pack with connections always makes the call, edited or not: it runs the map function browse that
+      // creates the browse sessions Map Fields needs. A pack without connections (settings only) makes no call
+      // when nothing was edited, and never runs the map browse.
+      if (packHasConnections(connections)) {
+        failIfRejected(await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+          refreshMaps: true,
+        }));
+      } else if (built.hasChanges || built.connectionChanged) {
+        failIfRejected(await updateFromCombined(rawExtensions ?? [], payload, integration.environmentId, integration.id || '', isSingle, {
+          refreshMaps: false,
+        }));
+      }
       emitEmbedKitEvent(
         'connection.extensions.updated',
         {
@@ -120,6 +139,7 @@ const ConfigureAgent = forwardRef<ConfigureAgentRef, ConfigureAgentProps>(({
           environmentId: integration.environmentId,
           installationType: integration.installationType,
           updatedFieldKeys: extractUpdatedFieldKeys(payload),
+          ...extractUpdatedSettings(built),
         }
       );
       onSubmit?.();
@@ -364,6 +384,8 @@ const ConfigureAgent = forwardRef<ConfigureAgentRef, ConfigureAgentProps>(({
             <ConnectorForm
               ref={connectorFormRef}
               extensions={connections || []}
+              componentKey={componentKey}
+              packName={integration.integrationPackName}
               onAuthConnection={handleAuthConnection}
               authBusy={authBusy}
               authConnected={authConnected}

@@ -67,7 +67,12 @@ export const useUpdateEnvironmentExtensions = () => {
       combinedEdited: EnvExtMinimal[],
       environmentId: string,
       integrationPackInstanceId: string,
-      isSingleInstall?: boolean
+      isSingleInstall?: boolean,
+      /**
+       * `refreshMaps` (default true): run the map function browse after the update. Pass false when no
+       * connection changed, so a settings-only save needs no map runtime.
+       */
+      options?: { refreshMaps?: boolean }
     ): Promise<UpdateResult> => {
       logger.debug('Starting batch update from combined edits:', { originals: originals.length, edited: combinedEdited.length });
       if (!environmentId || !integrationPackInstanceId) {
@@ -88,7 +93,18 @@ export const useUpdateEnvironmentExtensions = () => {
             combinedEdited: combinedEdited as EnvExtMinimal[],
           }
         );
-        logger.debug('Batch update completed:', result.updatedExtensions);
+        // Counts only: the platform's reply repeats newly typed secrets in clear.
+        logger.debug('Batch update completed:', {
+          updated: result.updated,
+          skipped: result.skipped,
+          failed: result.failed,
+        });
+
+        // A save the platform rejected has nothing to refresh: the caller shows the platform's reason.
+        if ((result?.failed ?? 0) > 0) return result;
+
+        // A save that changed no connection leaves the map candidates as they are.
+        if (options?.refreshMaps === false) return result;
 
         // now the function browse to refresh candidates for the updated extensions
         const resp = await mapFunctionBrowse({
@@ -98,14 +114,17 @@ export const useUpdateEnvironmentExtensions = () => {
           environmentId,
           isSingleInstall,
         });
-        logger.debug('Map function browse response:', resp);
+        logger.debug('Map function browse response:', {
+          failedCandidates: resp.failedCandidates?.length ?? 0,
+          successCandidates: resp.successCandidates?.length ?? 0,
+        });
         const failedCandidates = resp.failedCandidates || [];
         const successfulCandidates = resp.successCandidates || [];
 
         // if success we need to store in the browse session store
         if (successfulCandidates.length > 0) {
           successfulCandidates.forEach((c) => {
-            logger.debug('Storing successful Dynamic Browsing candidate in BrowseSessionStore:', c);
+            logger.debug('Storing successful Dynamic Browsing candidate in BrowseSessionStore');
             BrowseSessionStore.upsert({
               containerId: c.containerId,
               connectionId: c.connectionId,
@@ -122,7 +141,7 @@ export const useUpdateEnvironmentExtensions = () => {
         }
 
         if (failedCandidates && failedCandidates.length > 0) {
-          logger.warn('Some Dynamic Browsing candidates failed to authenticate:', resp.failedCandidates);
+          logger.warn('Some Dynamic Browsing candidates failed to authenticate:', { count: failedCandidates.length });
           const baseEdits = lastSubmittedEditsRef.current ?? [];
           const errorPatchedConnections = await updateEditedWithErrors(resp, baseEdits);
           setEditedConnections(errorPatchedConnections);
@@ -133,7 +152,10 @@ export const useUpdateEnvironmentExtensions = () => {
           setUpdateError(message);
           throw new Error(message);
         }
-        logger.debug('Map function browse completed:', resp);
+        logger.debug('Map function browse completed:', {
+          failedCandidates: failedCandidates.length,
+          successCandidates: successfulCandidates.length,
+        });
 
         return result;
       } catch (err: any) {
