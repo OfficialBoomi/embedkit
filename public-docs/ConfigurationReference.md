@@ -6,6 +6,8 @@ This document is the complete reference for all user-facing configuration option
 
 > **New in 1.9.0:** an opt-in screen to view and edit an integration's cross reference tables, off until you set `crossReferenceTables.enabled` (options: [Cross Reference Tables](#cross-reference-tables-crossreferencetables); how it works: [Integrations Guide](./IntegrationsGuide.md#10-cross-reference-tables)). The same release also brings UI fixes and improvements to the integration cards for every embed, with no opt-in: see the [Release Notes](./ReleaseNotes.md).
 
+> **New in 1.10.0:** an opt-in settings screen for process properties and dynamic process properties (typed inputs, help text, Use default, rules), on at `uiVersion` `'1.10.0'`; see the [Settings guide](./SettingsGuide.md). The secret box and a Save that writes only what the user changed apply to every embed with `embedkit-server` 1.6.0 or later; see the [Release Notes](./ReleaseNotes.md).
+
 ---
 
 ## Table of Contents

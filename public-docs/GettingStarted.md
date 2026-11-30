@@ -393,7 +393,7 @@ export default function App() {
 | Execution history | `useFetchExecutionRecords` |
 | AI transformations | `useFetchAiTransformations` |
 
-Each hook's parameters and return values are described in the package's type declarations.
+Each hook's parameters and return values are described in the package's type declarations. `updateFromCombined` of `useUpdateEnvironmentExtensions` takes an optional last argument `{ refreshMaps }` (default `true`); pass `false` to skip the map function browse after saving, for example for an integration pack that has settings but no connections.
 
 > [!NOTE]
 > Hooks perform the data operation only. [Events](./ConfigurationReference.md#10-events--callbacks) are emitted by EmbedKit's built-in components, so screens built directly on hooks don't emit them. Add whatever notifications or logging your own screens need.

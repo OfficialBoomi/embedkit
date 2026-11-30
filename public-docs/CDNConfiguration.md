@@ -731,6 +731,18 @@ The agent widget can show confirm/alert dialogs and toast notifications (e.g. co
 | `--boomi-toast-font` / `-font-size` / `-font-weight` / `-line-height` / `-padding` / `-min-height` / `-icon-size` | Toast typography & sizing |
 | `--boomi-toast-progress-bar` / `-progress-display` | Toast timer progress bar color / visibility (`none` to hide) |
 
+**Settings Form (agent configure panel)**
+
+Maximum input width by type in the settings form that the agent configure panel shows when a process agent still needs settings (new look). Inputs fill the card on screens up to 640px wide, and today's look keeps full-width inputs.
+
+| Variable | Description |
+|----------|-------------|
+| `--boomi-settings-input-max-width-text` | Text boxes (default `32rem`) |
+| `--boomi-settings-input-max-width-secret` | Password boxes (default `32rem`) |
+| `--boomi-settings-input-max-width-select` | Drop-downs (default `24rem`) |
+| `--boomi-settings-input-max-width-date` | Date pickers (default `14rem`) |
+| `--boomi-settings-input-max-width-number` | Number boxes (default `12rem`) |
+
 ---
 
 ### Full Configuration Reference
