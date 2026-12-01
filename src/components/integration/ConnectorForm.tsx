@@ -118,6 +118,8 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
     );
     const settingsFields = settings.result.fields;
     const newLook = settings.result.options.newLook;
+    // `processProperties.labelPosition: 'left'` also lines up the connection fields with the settings fields.
+    const leftModifier = newLook && settings.result.options.labelPosition === 'left' ? ' boomi-connector-field--label-left' : '';
 
     useEffect(() => {
       const newFormValues: Record<string, Record<string, string>> = {};
@@ -492,7 +494,7 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
                             {isAccessToken ? (
                               <div
                                 key={`field-${fieldIndex}`}
-                                className="boomi-connector-field flex flex-col items-start space-y-2"
+                                className={`boomi-connector-field flex flex-col items-start space-y-2${leftModifier}${leftModifier ? ' boomi-connector-field--action' : ''}`}
                               >
                                 {busy ? (
                                   <div className="mt-2" aria-live="polite">
@@ -527,7 +529,7 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
                                 )}
                               </div>
                             ) : (
-                              <div key={`field-${fieldIndex}`} className="boomi-connector-field">
+                              <div key={`field-${fieldIndex}`} className={`boomi-connector-field${leftModifier}`}>
                                 <Input
                                   type={fieldType}
                                   formName={`connectionForm-${connId}`}
@@ -574,6 +576,7 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
                           inputId={names.id}
                           inputName={names.name}
                           newLook={newLook}
+                          labelPosition={settings.result.options.labelPosition}
                           onText={(text) => handleSettingsChange(f, { text })}
                           onUseDefault={(useDefault) => handleSettingsChange(f, { useDefault })}
                           onBlur={() => handleSettingsBlur(f)}

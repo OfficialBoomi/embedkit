@@ -43,6 +43,7 @@ There are two looks. Today's look is the default, so upgrading changes nothing a
 | Required | every process property | nothing, unless a rule says so |
 | Help text | not shown | under the field |
 | Use default toggle | no | yes |
+| Label position | above the input | above the input, or on the left with `processProperties.labelPosition` |
 | Dynamic process properties | not shown | shown |
 | First wizard step | **Make Connections** | **Configure Settings** (settings, no connections), **Connections & Settings** (both), **Make Connections** (connections only) |
 
@@ -81,7 +82,7 @@ Inputs get a width that fits their type (text and password 32rem, drop-down 24re
 
 **Help text** is the property's help text from Boomi. `processProperties.helpText` (or a rule's `helpText` for one field) chooses `'below'` (under the field), `'popover'` (a "?" button next to the label, closed with Escape or an outside click) or `'none'`. Rules can match help text with `helpTextRegex` whatever the display.
 
-**Use default.** Every editable, non-required process property has a **Use default** toggle, as on Boomi's own screen. On, the input is disabled and shows the value the record carries, or "Uses the default" when it carries none. EmbedKit does not read the component's definition, so it cannot show a default the record does not carry. Off, the field is editable. The toggle starts on when the record says so, or says nothing and has no value (a fresh install).
+**Use default.** Every editable, non-required process property has a **Use default** toggle, as on Boomi's own screen. On, the input is disabled and shows the value the record carries, or "Uses the default" when it carries none. EmbedKit does not read the component's definition, so it cannot show a default the record does not carry. Off, the field is editable. The toggle starts on when the record says so, or says nothing and has no value (a fresh install). On wide screens the toggles line up in one column that starts after the widest input type (32rem by default), so changing a width token moves the column with it. On screens up to 640px the toggle sits at the bottom right of the label.
 
 | What the user does | What Save writes |
 |---|---|
@@ -111,6 +112,7 @@ A top-level key of `boomi.config.js`. Every option is off until configured.
 | `showDynamic` | `boolean` | `true` in the new look, `false` in today's | Show dynamic process properties. |
 | `showSingleInstallDynamic` | `boolean` | `false` | Also show them for single-install packs. See [section 7](#7-dynamic-process-properties). |
 | `showSource` | `boolean` | `false` | New look: a line on each card saying how many processes use its values ("used by 2 processes"), with ", shared by single-install packs" added for a single-install pack. |
+| `labelPosition` | `'top' \| 'left'` | `'top'` | New look: `'left'` puts the label of every field on the Connections & Settings form (connection fields and process properties) to the left of its input on screens wider than 640px. Label column width: `--boomi-settings-label-width` (12rem). Help text and errors stay under the input. On phones the label stays on top. |
 | `title` | `string` | `'Process Properties'` (`'Agent Properties'` on the agent panel) | Today's look: heading of the single card. |
 | `groups` | `Record<componentName, { title?: string }>` | `{}` | New look: card title per component, keyed by component name. |
 

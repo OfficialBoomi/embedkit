@@ -742,6 +742,7 @@ Maximum input width by type in the settings form that the agent configure panel 
 | `--boomi-settings-input-max-width-select` | Drop-downs (default `24rem`) |
 | `--boomi-settings-input-max-width-date` | Date pickers (default `14rem`) |
 | `--boomi-settings-input-max-width-number` | Number boxes (default `12rem`) |
+| `--boomi-settings-label-width` | Label column width when the settings form puts labels on the left (default `12rem`) |
 
 ---
 

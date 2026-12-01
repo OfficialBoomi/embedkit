@@ -450,6 +450,7 @@ const cssVarOptions = [
   '--boomi-settings-input-max-width-select',
   '--boomi-settings-input-max-width-date',
   '--boomi-settings-input-max-width-number',
+  '--boomi-settings-label-width',
   // Maps
   '--boomi-map-line',
   '--boomi-map-line-width',

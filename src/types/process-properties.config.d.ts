@@ -107,6 +107,13 @@ export type ProcessPropertiesConfig = {
   showSingleInstallDynamic?: boolean;
   /** Show the line on each new-look card that says where its values come from. Default false. */
   showSource?: boolean;
+  /**
+   * New look: where the label sits, for every field on the Connections & Settings form (connection fields
+   * and process properties). `'top'` puts it above the input (default); `'left'` puts it to the left of the
+   * input on wide screens (the Use default toggle stays in its column on the right) and falls back to the
+   * top on small screens. The old look ignores it.
+   */
+  labelPosition?: 'top' | 'left';
   /** Old look: heading of the single card. */
   title?: string;
   /** New look: per component (by component name) card options. */

@@ -102,7 +102,7 @@ export default {
 | `agents` | `Record<agentId, AgentConfig>` | Per-agent configuration keyed by agent ID. See [Section 4](#4-agent-configuration). |
 | `components` | `Record<componentKey, ComponentConfig>` | Per-component configuration keyed by `componentKey`. See [Section 5](#5-component-configuration). |
 | `form` | `Record<string, FormConfig>` | Form field overrides for configurable dialogs. See [Section 6](#6-form-configuration). |
-| `processProperties` | `ProcessPropertiesConfig` | Rules, help text, grouping and dynamic process properties for the settings of an integration (Edit Connections, the setup wizard and the agent configure panel). Options: `rules`, `helpText`, `showDynamic`, `showSingleInstallDynamic`, `showSource`, `title`, `groups`. See the [Settings guide](./SettingsGuide.md). |
+| `processProperties` | `ProcessPropertiesConfig` | Rules, help text, grouping and dynamic process properties for the settings of an integration (Edit Connections, the setup wizard and the agent configure panel). Options: `rules`, `helpText`, `showDynamic`, `showSingleInstallDynamic`, `showSource`, `labelPosition`, `title`, `groups`. See the [Settings guide](./SettingsGuide.md). |
 | `dialogs` | `DialogsConfig` | Structural options for callback (confirm/alert) dialogs — button order, icon visibility, destructive styling. See [Dialog Structural Options](#dialog-structural-options). |
 | `messages` | `MessagesConfig` | Text overrides for shared messages. Today: `sessionEnded`, the message shown when the session has ended or timed out. See [Session-Ended Message](#session-ended-message). |
 | `cssVars` | `Record<string, string>` | Global CSS variable overrides applied across all themes. |
@@ -1508,7 +1508,7 @@ Each falls back to its built-in color when unset.
 
 ### Settings (new look)
 
-Maximum input width by type on the [new settings look](./SettingsGuide.md#3-the-new-look). Inputs fill the card on screens up to 640px wide, and today's look keeps full-width inputs.
+Maximum input width by type on the [new settings look](./SettingsGuide.md#3-the-new-look), and the label column width for `processProperties.labelPosition: 'left'`. Inputs fill the card on screens up to 640px wide, and today's look keeps full-width inputs.
 
 | Token | Default | Description |
 |-------|---------|-------------|
@@ -1517,6 +1517,7 @@ Maximum input width by type on the [new settings look](./SettingsGuide.md#3-the-
 | `--boomi-settings-input-max-width-select` | `24rem` | Drop-downs |
 | `--boomi-settings-input-max-width-date` | `14rem` | Date pickers |
 | `--boomi-settings-input-max-width-number` | `12rem` | Number boxes |
+| `--boomi-settings-label-width` | `12rem` | Label column when `labelPosition` is `'left'` |
 
 ---
 
