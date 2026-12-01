@@ -14,6 +14,20 @@
 ### All Releases
 
 <details open>
+  <summary><strong>Unreleased</strong>: The login environment list applies at once, per child account, and the server enforces it on every request</summary>
+
+  **Upgrade notes**
+  - **Needs the matching `embedkit-server` release.** If you send no `environments` at login, nothing changes. Nothing is renamed or removed; older EmbedKit versions show a refused request as a general error.
+
+  **Changes for embeds that send `environments`**
+  - ✅ **A new list applies at once,** per account: every login replaces that account's list, and one account's login never changes another's. Before, a changed list could stay unused for a long time, and accounts of one parent could pick up each other's list.
+  - ✅ **Enforced on the server:** connections, settings, maps, cross reference tables, schedules, Run, install, uninstall, execution history and process agent chat stay inside the list. A request outside it is refused with 403 `ENVIRONMENT_OUT_OF_SCOPE`. Uninstalling an integration that is also attached elsewhere detaches it from the listed environments only. See [Limiting environments](./IntegrationsGuide.md#6-limiting-environments).
+  - ✅ **Small fixes:** remembered list filters are cleared on logout and drop environments that are no longer offered, and an empty environment dropdown says so instead of showing a load error.
+  - 🆕 **Opt-in `requireEnvironmentScope: true`** in the login body refuses a login without a list (422).
+
+</details>
+
+<details open>
   <summary><strong>v1.10.0</strong>: A secret box and a Save that writes only what the user changed for every embed, and an opt-in new settings screen with typed inputs, help text, Use default, rules and dynamic process properties</summary>
 
   **Upgrade notes**

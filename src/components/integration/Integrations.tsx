@@ -63,7 +63,7 @@ import {
   resolveSortOptions,
   storeSort,
 } from '../../utils/listSort';
-import { readListState, writeListState } from '../../utils/listState';
+import { pruneEnvironmentFilters, readListState, writeListState } from '../../utils/listState';
 import { AiOutlineArrowUp, AiOutlineArrowDown, AiOutlineSwap } from 'react-icons/ai';
 import ToastNotification from '../ui/ToastNotification';
 import ViewExecutionDetails from './ViewExecutionDetails';
@@ -185,6 +185,26 @@ const Integrations: React.FC<IntegrationsProps> = ({
     const stored = readStoredSort(String(componentKey), LIST_SORT_OPTIONS);
     if (stored && isNewerSort(stored.by)) forgetStoredSort(String(componentKey));
   }, [sortUnsupported, componentKey]);
+  // A remembered environment filter can name an environment the session no longer offers (its scope changed at the
+  // last sign-in). Drop those ids once, so the list never stays filtered to nothing.
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  useEffect(() => {
+    if (!restored?.filters.environmentIds.length) return;
+    let live = true;
+    loadFacets()
+      .then((facets) => {
+        if (!live) return;
+        // Prune what is set now (the user may have changed the filters meanwhile). Changed filters start at page 1,
+        // like any other filter change.
+        const current = filtersRef.current;
+        const pruned = pruneEnvironmentFilters(current, facets?.environments ?? []);
+        if (pruned !== current) { setFilters(pruned); goToPage(1); }
+      })
+      .catch(() => { /* keep the filters; the list still loads */ });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Remember the page and filters for the length of this tab, so coming back from a pack lands where the user was.
   // A search is not remembered, and a page number only fits the list it came from, so while one is active the page is
   // kept as 1 and only the filters carry over.

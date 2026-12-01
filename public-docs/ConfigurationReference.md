@@ -55,12 +55,17 @@ BoomiPlugin({
 
 ### Environment scope (login body `environments`)
 
-The login body your server posts to `POST /api/v1/auth/login` may carry `environments: string[]`. When present, **every** environment, instance and eligible-pack list for that tenant's sessions is limited to those environment ids: the environment dropdown shows only them, the integrations list shows only instances attached to at least one of them, and eligible packs report where they are installed within them. Omit it, or send an empty array, for all environments in the child account (the pre-1.7 behavior). Login rejects ids that are not environments of the child account with `422 Environment scope invalid: …`.
+The login body your server posts to `POST /api/v1/auth/login` may carry `environments: string[]`. The list belongs to the account the session acts as (the child account in the login): every login of that account replaces it, and it applies from the next request. One account's login never changes another's, and all users of one account share its latest list. Omit it, or send an empty array, for all environments in the child account.
+
+With a list, environment and integration lists show only those environments, and a request that names an environment, integration, runtime or process agent outside them is refused with 403 `{ error, code: "ENVIRONMENT_OUT_OF_SCOPE" }` before anything is read or changed (502 `ENVIRONMENT_SCOPE_CHECK_FAILED` when the check cannot run). See [Integrations guide: Limiting environments](./IntegrationsGuide.md#6-limiting-environments).
+
+Login rejects ids that are not environments of the child account with `422 Environment scope invalid: …`. Add `requireEnvironmentScope: true` to refuse a login without a list (422) instead of allowing every environment.
 
 ```js
 const LOGIN_BODY = {
   url, parentAccountId, childAccountId, accountGroup, apiUserName, apiToken,
   environments: ['19f7dd46-d6e7-4ef4-a7aa-11373222ab6c'],   // optional session scope
+  requireEnvironmentScope: true,                              // optional: refuse a login without a list
   ai: { … },
   oauth2: { connections: {} },
 };

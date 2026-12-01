@@ -190,15 +190,23 @@ const LOGIN_BODY = {
 };
 ```
 
+The list can be fixed in your server's configuration or worked out when the user signs in (for example the tenant's environment from your SSO); it is the same field either way.
+
 | Effect of `environments` | |
 |---|---|
 | Environment dropdowns | Only the listed environments. |
 | Integrations list | Only instances attached to at least one listed environment. Each instance's `environments` holds only its in-scope attachments. |
 | Add Integration catalog | Installed counts and "Installed in N environments" count only listed environments. |
-| Filters | Environment options come from the listed environments only. |
+| Filters | Environment options come from the listed environments only. A remembered filter drops environments that are no longer offered. |
+| Connections, settings, maps, cross reference tables, schedules, Run | Only in the listed environments, for integrations attached to one of them. |
+| Install | Only into a listed environment. |
+| Uninstall | Removes only the listed environments' attachments when the integration is also attached elsewhere; otherwise uninstalls it. |
+| Execution history | Only runs on the runtimes of the listed environments. |
+| Agent chat (process agents) | Messages only to agents installed in a listed environment. Direct Agent Studio agents are not environment specific and are not checked. |
+| Outside the list | A request that names an environment, integration or runtime outside the list is refused with 403 `ENVIRONMENT_OUT_OF_SCOPE`; nothing is read or changed. Lists are filtered instead. |
 | Validation | Login fails with `422 Environment scope invalid: <ids>` when an id is not an environment of the child account. |
 
-Omit `environments`, or send an empty array, for every environment in the child account. The scope is stored with the session's credentials and replaced on every login. To change it, log in again.
+The list belongs to the account the session acts as (the child account in the login). Every login of that account replaces it, and it applies from the next request; one account's login never changes another's, and all users of one account share its latest list. Omit `environments`, or send an empty array, for every environment in the child account. Add `requireEnvironmentScope: true` to the login body to refuse a login without a list instead.
 
 ### Per-component options
 

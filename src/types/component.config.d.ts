@@ -32,6 +32,8 @@ export type AddIntegrationConfig = {
   defaultIntegrationPackId?: string;
   /** Whether to show the environment selector. */
   showEnvironmentSelect?: boolean;
+  /** Hide the environment dropdown when only one environment is available (catalog). */
+  hideEnvironmentSelectWhenSingle?: boolean;
   /** Preselected environment id (when the selector is hidden). */
   defaultEnvironmentId?: string;
   /** Integration-pack selector copy. */
@@ -68,6 +70,19 @@ export type ComponentConfig = {
 
   /** Optional mapping feature flag */
   mapping?: Mapping;
+
+  /**
+   * Narrows what this component's environment dropdowns offer. It never widens the session's environment
+   * scope (the `environments` sent at login), which the server enforces on every request.
+   */
+  environmentSelect?: {
+    /** Which classifications the dropdowns list: `'ALL'` (default), `'PROD'` or `'TEST'`. */
+    includeEnvironments?: string;
+    /** List only this environment; also the default install target. */
+    environmentId?: string;
+    /** List only environments whose runtime is online. Default `false`. */
+    onlineOnly?: boolean;
+  };
 
   /** Optional per-component form configuration. */
   form?: {

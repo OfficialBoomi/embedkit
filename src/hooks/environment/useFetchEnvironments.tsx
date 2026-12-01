@@ -70,7 +70,7 @@ export const useFetchEnvironments = () => {
         // Support both axios-like and fetch-like clients
         const items = resp?.result ?? [];
         if (!items.length) {
-          const msg = 'Code [1004] - No environments found.';
+          const msg = NO_ENVIRONMENTS_ERROR;
           logger.error(msg);
           setError(msg);
           return;
@@ -91,3 +91,5 @@ export const useFetchEnvironments = () => {
 
   return { fetchEnvironments, environments, isLoading, error };
 };
+/** The `error` this hook sets when the server answers with no environment at all (not a failure). */
+export const NO_ENVIRONMENTS_ERROR = 'Code [1004] - No environments found.';
