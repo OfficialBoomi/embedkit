@@ -98,6 +98,8 @@ export type ResolvedOptions = {
   showDynamic: boolean;
   showSingleInstallDynamic: boolean;
   showSource: boolean;
+  /** Where the label sits in the new look. Always 'top' in the old look. */
+  labelPosition: 'top' | 'left';
   title?: string;
   groups: Record<string, { title?: string }>;
   /** The old look is forced because the records came from an older server. */

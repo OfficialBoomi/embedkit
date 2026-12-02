@@ -6,6 +6,10 @@ This document is the complete reference for all user-facing configuration option
 
 > **New in 1.9.0:** an opt-in screen to view and edit an integration's cross reference tables, off until you set `crossReferenceTables.enabled` (options: [Cross Reference Tables](#cross-reference-tables-crossreferencetables); how it works: [Integrations Guide](./IntegrationsGuide.md#10-cross-reference-tables)). The same release also brings UI fixes and improvements to the integration cards for every embed, with no opt-in: see the [Release Notes](./ReleaseNotes.md).
 
+> **New in 1.10.0:** an opt-in settings screen for process properties and dynamic process properties (typed inputs, help text, Use default, rules), on at `uiVersion` `'1.10.0'`; see the [Settings guide](./SettingsGuide.md). The secret box and a Save that writes only what the user changed apply to every embed with `embedkit-server` 1.6.0 or later; see the [Release Notes](./ReleaseNotes.md).
+
+> **New in 1.11.0:** the login environment list applies at once, per child account, and `embedkit-server` 1.7.0 or later enforces it on every request (403 `ENVIRONMENT_OUT_OF_SCOPE`), with an opt-in `requireEnvironmentScope` login flag; see [Limiting environments](./IntegrationsGuide.md#6-limiting-environments). The settings screen lines up the Use default toggles and gains the opt-in `processProperties.labelPosition`; see the [Settings guide](./SettingsGuide.md) and the [Release Notes](./ReleaseNotes.md).
+
 ---
 
 ## Table of Contents
@@ -53,12 +57,17 @@ BoomiPlugin({
 
 ### Environment scope (login body `environments`)
 
-The login body your server posts to `POST /api/v1/auth/login` may carry `environments: string[]`. When present, **every** environment, instance and eligible-pack list for that tenant's sessions is limited to those environment ids: the environment dropdown shows only them, the integrations list shows only instances attached to at least one of them, and eligible packs report where they are installed within them. Omit it, or send an empty array, for all environments in the child account (the pre-1.7 behavior). Login rejects ids that are not environments of the child account with `422 Environment scope invalid: …`.
+The login body your server posts to `POST /api/v1/auth/login` may carry `environments: string[]`. The list belongs to the account the session acts as (the child account in the login): every login of that account replaces it, and it applies from the next request. One account's login never changes another's, and all users of one account share its latest list. Omit it, or send an empty array, for all environments in the child account.
+
+With a list, environment and integration lists show only those environments, and a request that names an environment, integration, runtime or process agent outside them is refused with 403 `{ error, code: "ENVIRONMENT_OUT_OF_SCOPE" }` before anything is read or changed (502 `ENVIRONMENT_SCOPE_CHECK_FAILED` when the check cannot run). See [Integrations guide: Limiting environments](./IntegrationsGuide.md#6-limiting-environments).
+
+Login rejects ids that are not environments of the child account with `422 Environment scope invalid: …`. Add `requireEnvironmentScope: true` to refuse a login without a list (422) instead of allowing every environment.
 
 ```js
 const LOGIN_BODY = {
   url, parentAccountId, childAccountId, accountGroup, apiUserName, apiToken,
   environments: ['19f7dd46-d6e7-4ef4-a7aa-11373222ab6c'],   // optional session scope
+  requireEnvironmentScope: true,                              // optional: refuse a login without a list
   ai: { … },
   oauth2: { connections: {} },
 };
@@ -95,7 +104,7 @@ export default {
 | `agents` | `Record<agentId, AgentConfig>` | Per-agent configuration keyed by agent ID. See [Section 4](#4-agent-configuration). |
 | `components` | `Record<componentKey, ComponentConfig>` | Per-component configuration keyed by `componentKey`. See [Section 5](#5-component-configuration). |
 | `form` | `Record<string, FormConfig>` | Form field overrides for configurable dialogs. See [Section 6](#6-form-configuration). |
-| `processProperties` | `ProcessPropertiesConfig` | Rules, help text, grouping and dynamic process properties for the settings of an integration (Edit Connections, the setup wizard and the agent configure panel). Options: `rules`, `helpText`, `showDynamic`, `showSingleInstallDynamic`, `showSource`, `title`, `groups`. See the [Settings guide](./SettingsGuide.md). |
+| `processProperties` | `ProcessPropertiesConfig` | Rules, help text, grouping and dynamic process properties for the settings of an integration (Edit Connections, the setup wizard and the agent configure panel). Options: `rules`, `helpText`, `showDynamic`, `showSingleInstallDynamic`, `showSource`, `labelPosition`, `title`, `groups`. See the [Settings guide](./SettingsGuide.md). |
 | `dialogs` | `DialogsConfig` | Structural options for callback (confirm/alert) dialogs — button order, icon visibility, destructive styling. See [Dialog Structural Options](#dialog-structural-options). |
 | `messages` | `MessagesConfig` | Text overrides for shared messages. Today: `sessionEnded`, the message shown when the session has ended or timed out. See [Session-Ended Message](#session-ended-message). |
 | `cssVars` | `Record<string, string>` | Global CSS variable overrides applied across all themes. |
@@ -1501,7 +1510,7 @@ Each falls back to its built-in color when unset.
 
 ### Settings (new look)
 
-Maximum input width by type on the [new settings look](./SettingsGuide.md#3-the-new-look). Inputs fill the card on screens up to 640px wide, and today's look keeps full-width inputs.
+Maximum input width by type on the [new settings look](./SettingsGuide.md#3-the-new-look), and the label column width for `processProperties.labelPosition: 'left'`. Inputs fill the card on screens up to 640px wide, and today's look keeps full-width inputs.
 
 | Token | Default | Description |
 |-------|---------|-------------|
@@ -1510,6 +1519,7 @@ Maximum input width by type on the [new settings look](./SettingsGuide.md#3-the-
 | `--boomi-settings-input-max-width-select` | `24rem` | Drop-downs |
 | `--boomi-settings-input-max-width-date` | `14rem` | Date pickers |
 | `--boomi-settings-input-max-width-number` | `12rem` | Number boxes |
+| `--boomi-settings-label-width` | `12rem` | Label column when `labelPosition` is `'left'` |
 
 ---
 

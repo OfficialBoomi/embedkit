@@ -82,7 +82,7 @@ describe('input width by type', () => {
   it('offers every settings variable in the Config Builder', () => {
     const form = read('components/admin/agents/ConfigBuilderForm.tsx');
     const introduced = Array.from(new Set(css.match(/--boomi-settings-[a-z-]+(?=:)/g) ?? []));
-    expect(introduced.sort()).toEqual(TYPES.map((t) => t.variable).sort());
+    expect(introduced.sort()).toEqual([...TYPES.map((t) => t.variable), '--boomi-settings-label-width'].sort());
     for (const v of introduced) expect(form).toContain(`'${v}',`);
   });
 });

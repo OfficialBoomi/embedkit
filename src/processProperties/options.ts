@@ -24,7 +24,7 @@ export function isHelpTextMode(v: unknown): v is ProcessPropertyHelpTextMode {
  * `uiVersion` says, and one console warning is given when it asked for the new look.
  *
  * Defaults: `helpText` 'below' (new look) or 'none' (old look); `showDynamic` on in the new look;
- * `showSingleInstallDynamic` and `showSource` off.
+ * `showSingleInstallDynamic` and `showSource` off; `labelPosition` 'top' (the old look ignores 'left').
  */
 export function resolveOptions(
   boomiConfig: any,
@@ -42,6 +42,7 @@ export function resolveOptions(
     showDynamic: typeof cfg.showDynamic === 'boolean' ? cfg.showDynamic : newLook,
     showSingleInstallDynamic: cfg.showSingleInstallDynamic === true,
     showSource: cfg.showSource === true,
+    labelPosition: newLook && cfg.labelPosition === 'left' ? 'left' : 'top',
     ...(title !== undefined ? { title } : {}),
     groups: cfg.groups && typeof cfg.groups === 'object' ? cfg.groups : {},
     ...(opts.legacyServer === true ? { legacyServer: true } : {}),
@@ -68,6 +69,7 @@ export function forceLegacyLook(options: ResolvedOptions, boomiConfig: any): Res
     ...options,
     newLook: false,
     legacyServer: true,
+    labelPosition: 'top',
     helpText: isHelpTextMode(cfg.helpText) ? cfg.helpText : 'none',
     showDynamic: typeof cfg.showDynamic === 'boolean' ? cfg.showDynamic : false,
   };

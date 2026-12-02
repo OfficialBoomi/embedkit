@@ -36,6 +36,34 @@ export function readListState(componentKey: string): ListState | undefined {
   }
 }
 
+/**
+ * Forgets every remembered list state of this tab. Called on logout, so the next user, or the same user signed in
+ * with other environments, never starts on filters from before.
+ */
+export function clearListStates(): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(STATE_PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    // storage unavailable: nothing was remembered either
+  }
+}
+
+/** The filters without environment ids that are no longer offered (for example after the session's scope changed). */
+export function pruneEnvironmentFilters(filters: ListFilters, available: ReadonlyArray<{ id: string }>): ListFilters {
+  const known = new Set(available.map((e) => e.id));
+  const kept = filters.environmentIds.filter((id) => known.has(id));
+  return kept.length === filters.environmentIds.length ? filters : { ...filters, environmentIds: kept };
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('boomi:logout', clearListStates);
+}
+
 /** Remembers the state. The plain starting state (page 1, no filters) is not stored. */
 export function writeListState(componentKey: string, state: ListState): void {
   try {

@@ -1589,20 +1589,33 @@
     color: var(--boomi-form-helper-fg, #6b7280);
   }
 
-  /* New look: control row (input and Use default toggle) */
+  /* New look: control row. Two columns: the input, then the Use default toggle. The first column is as wide
+     as the widest input type (the largest of the five width variables), so the toggles of every field start
+     at the same x position and line up in one column. A narrower input keeps its own width, left-aligned. */
+  .boomi-connector {
+    /* Width of the input column: the widest of the five input widths. Defined on the form (not on the
+       field) so connection fields and settings fields share it, and a width variable set for one
+       component instance still reaches it. */
+    --boomi-pp-input-col: max(
+      var(--boomi-settings-input-max-width-text, 32rem),
+      var(--boomi-settings-input-max-width-secret, 32rem),
+      var(--boomi-settings-input-max-width-select, 24rem),
+      var(--boomi-settings-input-max-width-date, 14rem),
+      var(--boomi-settings-input-max-width-number, 12rem)
+    );
+  }
   .boomi-settings-control {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, var(--boomi-pp-input-col)) auto;
     align-items: center;
     gap: 0.5rem 0.75rem;
   }
   .boomi-settings-control > .boomi-input {
-    flex: 1 1 14rem;
     min-width: 0;
     width: auto;
   }
   .boomi-settings-control > .boomi-settings-note {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
   }
   /* New look: each input gets a width that fits its type; labels stay above. A narrower card or a
      small screen makes the input fill the card. Checkboxes keep their natural size. */
@@ -1628,6 +1641,100 @@
     .boomi-settings-control > .boomi-settings-input--date,
     .boomi-settings-control > .boomi-settings-input--number {
       max-width: none;
+    }
+  }
+  /* Small screens: the Use default toggle moves up to the label row, at the bottom right of the label, so
+     every toggle is in one column and no row gets taller. The input (or checkbox) fills the next row. The
+     control row is dissolved (display: contents) so its children can be placed on the field's own grid.
+     The label row spans the full width and the toggle sits on top of its right end. To keep the text
+     clear of the toggle, the label ends with an empty inline box as wide as the toggle: the lines above
+     use the full width and only the last line leaves room, like text wrapping around a floated image. */
+  @media (max-width: 640px) {
+    .boomi-settings-field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .boomi-settings-field > * {
+      grid-column: 1 / -1;
+    }
+    .boomi-settings-field > .boomi-settings-labelrow {
+      grid-row: 1;
+      align-items: flex-start;
+    }
+    .boomi-settings-field > .boomi-settings-labelrow .boomi-form-label::after {
+      content: "";
+      display: inline-block;
+      width: 6.25rem; /* the toggle is about 5.5rem wide, plus a left margin */
+    }
+    .boomi-settings-control {
+      display: contents;
+    }
+    .boomi-settings-control > * {
+      grid-column: 1 / -1;
+    }
+    .boomi-settings-control > .boomi-settings-usedefault {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: end;
+      justify-self: end;
+      margin-bottom: 0.25rem; /* the label row's own bottom margin */
+    }
+  }
+
+  /* `processProperties.labelPosition: 'left'`: three columns, the label, the input and the Use default
+     toggle. Only on wide screens: at 640px and below there is no room on the left, so the rules above
+     (label on top, toggle at the bottom right of the label) stay in charge. Help text, notices and
+     errors go under the input. The label column width is --boomi-settings-label-width. */
+  @media (min-width: 641px) {
+    .boomi-settings-field--label-left {
+      display: grid;
+      grid-template-columns:
+        minmax(0, var(--boomi-settings-label-width, 12rem))
+        minmax(0, var(--boomi-pp-input-col))
+        auto;
+      column-gap: 0.75rem;
+      align-items: center;
+    }
+    .boomi-settings-field--label-left > * {
+      grid-column: 2; /* not 2 / -1: a wide help text would stretch the grid and move the toggle column */
+    }
+    .boomi-settings-field--label-left > .boomi-settings-labelrow {
+      grid-column: 1;
+      grid-row: 1;
+      margin-bottom: 0;
+    }
+    .boomi-settings-field--label-left .boomi-settings-control {
+      display: contents;
+    }
+    .boomi-settings-field--label-left .boomi-settings-control > * {
+      grid-column: 2;
+    }
+    .boomi-settings-field--label-left .boomi-settings-control > .boomi-settings-usedefault {
+      grid-column: 3;
+      grid-row: 1;
+    }
+
+    /* Connection fields (the shared Input: a wrapper holding label, input, helper and error) use the same
+       label column and input column, so a connection card lines up with the settings cards below it. They
+       have no Use default toggle, so there is no third column. */
+    .boomi-connector-field--label-left > div {
+      display: grid;
+      grid-template-columns: minmax(0, var(--boomi-settings-label-width, 12rem)) minmax(0, var(--boomi-pp-input-col));
+      column-gap: 0.75rem;
+      align-items: center;
+    }
+    .boomi-connector-field--label-left > div > * {
+      grid-column: 2;
+    }
+    .boomi-connector-field--label-left > div > .boomi-form-label {
+      grid-column: 1;
+      grid-row: 1;
+      margin-bottom: 0;
+    }
+    /* The Authenticate row has no label: start it at the input column */
+    .boomi-connector-field--label-left.boomi-connector-field--action {
+      padding-left: calc(var(--boomi-settings-label-width, 12rem) + 0.75rem);
     }
   }
   .boomi-settings-usedefault {
@@ -3239,6 +3346,8 @@
     --boomi-settings-input-max-width-select: 24rem;
     --boomi-settings-input-max-width-date: 14rem;
     --boomi-settings-input-max-width-number: 12rem;
+    /* Settings form, `processProperties.labelPosition: 'left'`: width of the label column */
+    --boomi-settings-label-width: 12rem;
 
     /* Cross reference table editor colours (the grid, its toolbar and the find bar) */
     --boomi-crt-fg: var(--boomi-page-fg-color);

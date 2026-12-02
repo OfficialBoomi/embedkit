@@ -4,7 +4,7 @@
  * @support https://bitbucket.org/officialboomi/embedkit
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { readListState, writeListState } from '../../utils/listState';
+import { clearListStates, pruneEnvironmentFilters, readListState, writeListState } from '../../utils/listState';
 
 const filters = (environmentIds: string[] = [], connectorTypes: string[] = []) => ({ environmentIds, connectorTypes });
 
@@ -20,6 +20,30 @@ describe('remembered list state', () => {
     writeListState('main', { page: 3, filters: filters(['env1'], ['salesforce']) });
     expect(readListState('main')).toEqual({ page: 3, filters: filters(['env1'], ['salesforce']) });
     expect(readListState('other')).toBeUndefined();
+  });
+
+  it('forgets every remembered list on logout, and nothing else', () => {
+    writeListState('main', { page: 2, filters: filters(['env1']) });
+    writeListState('other', { page: 3, filters: filters() });
+    sessionStorage.setItem('unrelated', 'kept');
+    window.dispatchEvent(new Event('boomi:logout'));
+    expect(readListState('main')).toBeUndefined();
+    expect(readListState('other')).toBeUndefined();
+    expect(sessionStorage.getItem('unrelated')).toBe('kept');
+  });
+
+  it('clearListStates works without a logout too', () => {
+    writeListState('main', { page: 2, filters: filters(['env1']) });
+    clearListStates();
+    expect(readListState('main')).toBeUndefined();
+  });
+
+  it('drops remembered environment ids the session no longer offers', () => {
+    const f = filters(['env-prod', 'env-gone'], ['salesforce']);
+    expect(pruneEnvironmentFilters(f, [{ id: 'env-prod' }, { id: 'env-test' }])).toEqual(filters(['env-prod'], ['salesforce']));
+    // Nothing to drop: the same object comes back, so the list does not reload.
+    const same = filters(['env-prod']);
+    expect(pruneEnvironmentFilters(same, [{ id: 'env-prod' }])).toBe(same);
   });
 
   it('keeps filters on page 1', () => {

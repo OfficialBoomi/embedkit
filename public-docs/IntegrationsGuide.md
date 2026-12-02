@@ -37,7 +37,8 @@
 | Single-install packs use the setup wizard and can edit connections | After install and on Edit | always |
 | Streamlined settings: a card per component, typed inputs, help text, a Use default toggle, dynamic process properties, and a wizard step titled for what it holds. New in 1.10.0. See the [Settings guide](./SettingsGuide.md) | Edit Connections, setup wizard, agent configure panel | at `uiVersion` 1.10.0 |
 | Settings Save writes only what the user changed, and a stored secret shows an empty box with a placeholder | Edit Connections, setup wizard, agent configure panel | always (needs the matching server) |
-| Session environment scope (`environments` at login) | Login body | opt-in |
+| Use default toggles line up in one column, and the label can go left of the input. New in 1.11.0. See the [Settings guide](./SettingsGuide.md) | Edit Connections, setup wizard, agent configure panel | toggles at `uiVersion` 1.10.0; label position opt-in (`processProperties.labelPosition`) |
+| Session environment scope (`environments` at login): the list applies at once per child account, and the server refuses requests outside it. New in 1.11.0, needs `embedkit-server` 1.7.0 or later. See [Limiting environments](#6-limiting-environments) | Login body | opt-in |
 | Cross Reference Tables: view and edit an integration's cross reference tables (menu item, setup wizard step, Map Fields link). New in 1.9.0 | Integrations list menu, setup wizard, Map Fields | opt-in (`crossReferenceTables.enabled`), whatever the `uiVersion` |
 
 Anything marked "at `uiVersion` 1.7.0" (or 1.10.0) stays off for a component until you set its `uiVersion` to that release or later (see the next section). The rest are bug fixes or behavior that applies to every component, or opt-in options that are off until you turn them on.
@@ -190,15 +191,23 @@ const LOGIN_BODY = {
 };
 ```
 
+The list can be fixed in your server's configuration or worked out when the user signs in (for example the tenant's environment from your SSO); it is the same field either way.
+
 | Effect of `environments` | |
 |---|---|
 | Environment dropdowns | Only the listed environments. |
 | Integrations list | Only instances attached to at least one listed environment. Each instance's `environments` holds only its in-scope attachments. |
 | Add Integration catalog | Installed counts and "Installed in N environments" count only listed environments. |
-| Filters | Environment options come from the listed environments only. |
+| Filters | Environment options come from the listed environments only. A remembered filter drops environments that are no longer offered. |
+| Connections, settings, maps, cross reference tables, schedules, Run | Only in the listed environments, for integrations attached to one of them. |
+| Install | Only into a listed environment. |
+| Uninstall | Removes only the listed environments' attachments when the integration is also attached elsewhere; otherwise uninstalls it. |
+| Execution history | Only runs on the runtimes of the listed environments. |
+| Agent chat (process agents) | Messages only to agents installed in a listed environment. Direct Agent Studio agents are not environment specific and are not checked. |
+| Outside the list | A request that names an environment, integration or runtime outside the list is refused with 403 `ENVIRONMENT_OUT_OF_SCOPE`; nothing is read or changed. Lists are filtered instead. |
 | Validation | Login fails with `422 Environment scope invalid: <ids>` when an id is not an environment of the child account. |
 
-Omit `environments`, or send an empty array, for every environment in the child account. The scope is stored with the session's credentials and replaced on every login. To change it, log in again.
+The list belongs to the account the session acts as (the child account in the login). Every login of that account replaces it, and it applies from the next request; one account's login never changes another's, and all users of one account share its latest list. Omit `environments`, or send an empty array, for every environment in the child account. Add `requireEnvironmentScope: true` to the login body to refuse a login without a list instead.
 
 ### Per-component options
 

@@ -39,6 +39,8 @@ export type SettingsFieldProps = {
   inputName: string;
   /** New look: control row with the Use default toggle, notices. Old look: today's markup. */
   newLook: boolean;
+  /** New look: 'left' puts the label to the left of the input on wide screens. Default 'top'. */
+  labelPosition?: 'top' | 'left';
   onText: (text: string) => void;
   onUseDefault: (on: boolean) => void;
   onBlur: () => void;
@@ -51,6 +53,7 @@ const SettingsField: React.FC<SettingsFieldProps> = ({
   inputId,
   inputName,
   newLook,
+  labelPosition = 'top',
   onText,
   onUseDefault,
   onBlur,
@@ -201,7 +204,15 @@ const SettingsField: React.FC<SettingsFieldProps> = ({
   ) : null;
 
   return (
-    <div className={[newLook ? 'boomi-settings-field' : '', f.classes.wrapClass ?? ''].join(' ').trim()}>
+    <div
+      className={[
+        newLook ? 'boomi-settings-field' : '',
+        newLook && labelPosition === 'left' ? 'boomi-settings-field--label-left' : '',
+        f.classes.wrapClass ?? '',
+      ]
+        .join(' ')
+        .trim()}
+    >
       {hasPopover || sharedIcon || newLook ? (
         <div className="boomi-settings-labelrow">
           {labelEl}

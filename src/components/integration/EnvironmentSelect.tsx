@@ -14,7 +14,7 @@
 
 import { useEffect, useState, memo} from 'react';
 import { usePlugin } from '../../context/pluginContext';
-import { useFetchEnvironments } from '../../hooks/environment/useFetchEnvironments';
+import { NO_ENVIRONMENTS_ERROR, useFetchEnvironments } from '../../hooks/environment/useFetchEnvironments';
 import AjaxLoader from '../ui/AjaxLoader';
 import Dropdown, { Option } from '../ui/Dropdown';
 import logger from '../../logger.service';
@@ -118,12 +118,13 @@ const EnvironmentSelect: React.FC<EnvironmentSelectProps> = ({
     return <AjaxLoader message={loadingMessage} />;
   }
 
-  if (error) {
-    return <p className="text-red-500 text-sm">Failed to load environments.</p>;
+  // An empty answer is not a failure: the session may simply have no environment to offer here.
+  if (error === NO_ENVIRONMENTS_ERROR || (!error && !environments?.length)) {
+    return <p className="text-gray-500 text-sm">No environments available.</p>;
   }
 
-  if (!environments?.length) {
-    return <p className="text-gray-500 text-sm">No environments found.</p>;
+  if (error) {
+    return <p className="text-red-500 text-sm">Failed to load environments.</p>;
   }
 
   return (

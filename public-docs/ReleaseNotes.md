@@ -6,12 +6,31 @@
 
 ### Latest
 
-![Version](https://img.shields.io/badge/version-v1.10.0-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v1.11.0-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen?style=for-the-badge)
 
 ---
 
 ### All Releases
+
+<details open>
+  <summary><strong>v1.11.0</strong>: The login environment list applies at once, per child account, and the server enforces it on every request; the settings screen aligns its Use default toggles and can put labels on the left</summary>
+
+  **Upgrade notes**
+  - **The environment list changes need `embedkit-server` 1.7.0 or later** (built on `@boomi/embedkit-sdk` **1.8.0**). If you send no `environments` at login, nothing changes. Nothing is renamed or removed; older EmbedKit versions show a refused request as a general error.
+  - **Settings screen (new look):** the Use default toggles move. Nothing is renamed or removed, and the old look is unchanged.
+
+  **Changes for embeds that send `environments`**
+  - ✅ **A new list applies at once,** per account: every login replaces that account's list, and one account's login never changes another's. Before, a changed list could stay unused for a long time, and accounts of one parent could pick up each other's list.
+  - ✅ **Enforced on the server:** connections, settings, maps, cross reference tables, schedules, Run, install, uninstall, execution history and process agent chat stay inside the list. A request outside it is refused with 403 `ENVIRONMENT_OUT_OF_SCOPE`. Uninstalling an integration that is also attached elsewhere detaches it from the listed environments only. See [Limiting environments](./IntegrationsGuide.md#6-limiting-environments).
+  - ✅ **Small fixes:** remembered list filters are cleared on logout and drop environments that are no longer offered, and an empty environment dropdown says so instead of showing a load error.
+  - 🆕 **Opt-in `requireEnvironmentScope: true`** in the login body refuses a login without a list (422).
+
+  **Settings screen (new look)**
+  - ✅ **Use default toggles line up** in one column to the right of the inputs on wide screens, and sit at the right end of the label row on screens up to 640px. See [Settings guide](./SettingsGuide.md).
+  - 🆕 **Opt-in `processProperties.labelPosition: 'left'`** puts the label of every field on the Connections & Settings form, connection fields included, left of its input on screens wider than 640px; `--boomi-settings-label-width` sets the label column width. On phones the label stays on top.
+
+</details>
 
 <details open>
   <summary><strong>v1.10.0</strong>: A secret box and a Save that writes only what the user changed for every embed, and an opt-in new settings screen with typed inputs, help text, Use default, rules and dynamic process properties</summary>
