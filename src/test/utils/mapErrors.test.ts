@@ -52,6 +52,36 @@ describe('classifyMapError', () => {
     });
   });
 
+  describe('a refusal outside the session environment list (403 ENVIRONMENT_OUT_OF_SCOPE)', () => {
+    const refusal = (message: string) =>
+      Object.assign(new Error(message), { status: 403, code: 'ENVIRONMENT_OUT_OF_SCOPE' });
+
+    it('shows the server message as a normal request error, not as an expired session', () => {
+      expect(classifyMapError(refusal('This environment is not available in this session.'))).toEqual({
+        kind: 'request',
+        message: 'This environment is not available in this session.',
+      });
+    });
+
+    it('uses the built-in refusal text when the server sent none', () => {
+      expect(classifyMapError(refusal(''))).toEqual({
+        kind: 'request',
+        message: 'This environment is not available in this session.',
+      });
+    });
+
+    it('does not carry a session code, so nothing reports a session end', () => {
+      expect(classifyMapError(refusal('Not in this session.')).code).toBeUndefined();
+    });
+
+    it('leaves a 403 with another code, or none, as an expired session', () => {
+      expect(classifyMapError(Object.assign(new Error('Origin not allowed'), { status: 403, code: 'CORS' })).kind).toBe(
+        'session'
+      );
+      expect(classifyMapError(httpError(403)).kind).toBe('session');
+    });
+  });
+
   it.each([400, 422])('passes the server message through for %i', (status) => {
     expect(classifyMapError(httpError(status, 'candidates must contain at least one item'))).toEqual({
       kind: 'request',
