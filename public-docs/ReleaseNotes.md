@@ -6,7 +6,7 @@
 
 ### Latest
 
-![Version](https://img.shields.io/badge/version-v1.11.0-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v1.11.1-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen?style=for-the-badge)
 
 ---
@@ -14,10 +14,22 @@
 ### All Releases
 
 <details open>
+  <summary><strong>v1.11.1</strong>: Map Fields shows the server's message when a request is refused outside the session's environment list, instead of a timed-out message</summary>
+
+  **Upgrade notes**
+  - **Needs `@boomi/embedkit` 1.11.1 only.** No server or SDK change. The refusal itself comes from `embedkit-server` 1.7.0 or later (see v1.11.0).
+  - **If your host app acts on the `auth.session.ended` event:** in 1.11.0 and earlier, a refusal like this in Map Fields also fired it. In 1.11.1 it does not.
+
+  **Fixed**
+  - ✅ **Map Fields, a request refused outside the environment list:** the screen showed its session timed-out message and reported a session end, although the session was valid and reloading did not help. It now shows the server's message and reports no session end. An expired token, and every other error, behave as before.
+
+</details>
+
+<details open>
   <summary><strong>v1.11.0</strong>: The login environment list applies at once, per child account, and the server enforces it on every request; the settings screen aligns its Use default toggles and can put labels on the left</summary>
 
   **Upgrade notes**
-  - **The environment list changes need `embedkit-server` 1.7.0 or later** (built on `@boomi/embedkit-sdk` **1.8.0**). If you send no `environments` at login, nothing changes. Nothing is renamed or removed; older EmbedKit versions show a refused request as a general error.
+  - **The environment list changes need `embedkit-server` 1.7.0 or later** (built on `@boomi/embedkit-sdk` **1.8.0**). If you send no `environments` at login, nothing changes. Nothing is renamed or removed.
   - **Settings screen (new look):** the Use default toggles move. Nothing is renamed or removed, and the old look is unchanged.
 
   **Changes for embeds that send `environments`**

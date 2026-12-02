@@ -12,6 +12,7 @@ import {
   MISSING_BEARER_CODE,
   TOKEN_REJECTED_CODE,
 } from './sessionError';
+import { ENVIRONMENT_OUT_OF_SCOPE_CODE, ENVIRONMENT_OUT_OF_SCOPE_MESSAGE } from './scopeError';
 
 export type MapErrorKind =
   | 'timeout'
@@ -73,6 +74,11 @@ export function classifyMapError(err: unknown, elapsedMs = 0): ClassifiedMapErro
 
   if (status === 502 || status === 503 || status === 504) {
     return { kind: 'unavailable', message: MAP_ERROR_MESSAGES.unavailable };
+  }
+  // The server refused a request outside the session's environment list. The session is still valid, so show
+  // the server's text: the session-ended message would be wrong, and it would tell the host the session ended.
+  if (status === 403 && (err as { code?: unknown } | null | undefined)?.code === ENVIRONMENT_OUT_OF_SCOPE_CODE) {
+    return { kind: 'request', message: messageOf(err) || ENVIRONMENT_OUT_OF_SCOPE_MESSAGE };
   }
   if (status === 401 || status === 403) {
     const own = (err as { code?: unknown } | null | undefined)?.code;

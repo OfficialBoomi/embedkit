@@ -114,7 +114,7 @@ A **Sort by** menu sits left of the grid and table toggle, so the card view can 
 
 ### Going back to the list
 
-Opening an integration replaces the list, and going back builds it again. EmbedKit now remembers where the user was: the page, and (where the filter button shows) the filters, for the length of the browser tab, so a new tab starts on page 1. The search is not remembered: after a search, going back shows page 1 with the same filters and an empty search. If the remembered page no longer exists, the last page is shown. The sort choice is remembered in the browser until it changes, so it also survives a reload.
+Opening an integration replaces the list, and going back builds it again. EmbedKit now remembers where the user was: the page, and (where the filter button shows) the filters, for the length of the browser tab, so a new tab starts on page 1. The remembered state is cleared when the session is logged out through EmbedKit, and a remembered environment filter that is no longer offered to the session is dropped, which returns the list to page 1. The search is not remembered: after a search, going back shows page 1 with the same filters and an empty search. If the remembered page no longer exists, the last page is shown. The sort choice is remembered in the browser until it changes, so it also survives a reload.
 
 ### Filter
 

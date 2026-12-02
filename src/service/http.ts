@@ -3,11 +3,10 @@ import { usePlugin } from '../context/pluginContext';
 import AuthManager from '../security/authManager';
 import logger from '../logger.service';
 import { getSessionMessage, isServerTokenRejection, noteSessionCode, TOKEN_REJECTED_CODE } from '../utils/sessionError';
+import { ENVIRONMENT_OUT_OF_SCOPE_CODE, ENVIRONMENT_OUT_OF_SCOPE_MESSAGE } from '../utils/scopeError';
 
-/** Code of a request refused because it names an environment outside the session's environment scope. */
-export const ENVIRONMENT_OUT_OF_SCOPE_CODE = 'ENVIRONMENT_OUT_OF_SCOPE';
-/** Shown when the server's refusal carries no text of its own. */
-export const ENVIRONMENT_OUT_OF_SCOPE_MESSAGE = 'This environment is not available in this session.';
+// The two constants now live in `utils/scopeError`; callers that import them from here keep working.
+export { ENVIRONMENT_OUT_OF_SCOPE_CODE, ENVIRONMENT_OUT_OF_SCOPE_MESSAGE };
 
 const auth = AuthManager.get();
 
@@ -71,7 +70,8 @@ export async function readJsonOrThrow(res: Response) {
       throw new HttpError(getSessionMessage(), res.status, body, TOKEN_REJECTED_CODE);
     }
     // The server refused a request outside the session's environment scope. Not a session problem: the
-    // session stays valid, so this never starts the session-ended flow.
+    // session stays valid, so this never starts the session-ended flow. Screens that sort errors by status
+    // (Map Fields, `utils/mapErrors`) check the same code, so they do not show it as a session error either.
     if (res.status === 403 && (body as { code?: unknown } | null)?.code === ENVIRONMENT_OUT_OF_SCOPE_CODE) {
       const text = (body as { error?: unknown }).error;
       const message = typeof text === 'string' && text.trim() ? text.trim() : ENVIRONMENT_OUT_OF_SCOPE_MESSAGE;
