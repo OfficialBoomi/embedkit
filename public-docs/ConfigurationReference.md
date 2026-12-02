@@ -486,7 +486,7 @@ Each user keeps their 500 most recent integrations, and the list is dropped afte
 
 Created and Last viewed need the matching `@boomi/embedkit-sdk` and EmbedKit server. With an older server EmbedKit loads the list without the sort, selects Default order, forgets a remembered Created or Last viewed, and stops offering the two options.
 
-**Remembering where the user was.** Opening an integration replaces the list, and going back builds it again. EmbedKit remembers, per component key, for the length of the browser tab: the page, and where the filter button is shown, the environment and connector filters. A new tab starts on page 1 with no filters. The search is not remembered: after a search, going back shows page 1 with the same filters and an empty search. If the remembered page no longer exists (integrations were deleted), the last page is shown. The sort choice is remembered in the browser until it is changed, so it also survives a reload and a new tab; a deliberate **Default order** is remembered too and wins over `integrations.sort.default`. A remembered sort or filter is only used where its control is shown. Nothing is stored when the browser blocks storage, and the list then starts as it always did.
+**Remembering where the user was.** Opening an integration replaces the list, and going back builds it again. EmbedKit remembers, per component key, for the length of the browser tab: the page, and where the filter button is shown, the environment and connector filters. A new tab starts on page 1 with no filters. The remembered state is cleared when the session is logged out through EmbedKit, and a remembered environment filter that is no longer offered to the session (for example after the environment list changes) is dropped, which returns the list to page 1. The search is not remembered: after a search, going back shows page 1 with the same filters and an empty search. If the remembered page no longer exists (integrations were deleted), the last page is shown. The sort choice is remembered in the browser until it is changed, so it also survives a reload and a new tab; a deliberate **Default order** is remembered too and wins over `integrations.sort.default`. A remembered sort or filter is only used where its control is shown. Nothing is stored when the browser blocks storage, and the list then starts as it always did.
 
 **Layout at 1.7.0+.** The actions menu moves to the right end of the top visible row: the type row when `showType` is on, otherwise the title row. The environment is a full-width row above the button, and the Edit or Run Agent button spans the full width. Before 1.7.0 the card keeps its original layout (menu and button at the bottom right, environment chip inline at the bottom left) whatever you set here.
 
@@ -601,6 +601,16 @@ Things to know:
 - **Which tables appear.** Only tables ticked as overrideable on the top-level published process. See [Where tables come from](./IntegrationsGuide.md#where-tables-come-from).
 - **Integration method only.** The CDN embed does not include this screen.
 - **Related.** The events are `crossReference.table.saved` and `crossReference.table.reset` (see [Events & Callbacks](#10-events--callbacks)), the confirmations go through your `confirm` [dialog handler](#cross-reference-table-confirmations), and the colors are the `--boomi-crt-*` [tokens](#cross-reference-tables).
+
+### Environment dropdowns (`environmentSelect`)
+
+Options under `components[componentKey].environmentSelect` narrow what this component's environment dropdowns offer. They never widen the session's environment list (the `environments` sent at login), which the server enforces on every request. The [Integrations Guide](./IntegrationsGuide.md#7-flags-reference) lists where each dropdown appears.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `includeEnvironments` | `'ALL' \| 'PROD' \| 'TEST'` | `'ALL'` | Which classifications the dropdowns list. `'ALL'` includes environments the platform reports without a classification. |
+| `environmentId` | `string` | none | List only this environment; also the default install target. |
+| `onlineOnly` | `boolean` | `false` | List only environments whose runtime is online. The server checks every environment before it pages the list; without it the dropdowns load faster. |
 
 ### Add Integration Catalog (`form.addIntegration`)
 
