@@ -8,6 +8,8 @@ This document is the complete reference for all user-facing configuration option
 
 > **New in 1.10.0:** an opt-in settings screen for process properties and dynamic process properties (typed inputs, help text, Use default, rules), on at `uiVersion` `'1.10.0'`; see the [Settings guide](./SettingsGuide.md). The secret box and a Save that writes only what the user changed apply to every embed with `embedkit-server` 1.6.0 or later; see the [Release Notes](./ReleaseNotes.md).
 
+> **New in 1.11.0:** the login environment list applies at once, per child account, and `embedkit-server` 1.7.0 or later enforces it on every request (403 `ENVIRONMENT_OUT_OF_SCOPE`), with an opt-in `requireEnvironmentScope` login flag; see [Limiting environments](./IntegrationsGuide.md#6-limiting-environments). The settings screen lines up the Use default toggles and gains the opt-in `processProperties.labelPosition`; see the [Settings guide](./SettingsGuide.md) and the [Release Notes](./ReleaseNotes.md).
+
 ---
 
 ## Table of Contents

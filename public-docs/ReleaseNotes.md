@@ -6,7 +6,7 @@
 
 ### Latest
 
-![Version](https://img.shields.io/badge/version-v1.10.0-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v1.11.0-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen?style=for-the-badge)
 
 ---
@@ -14,10 +14,10 @@
 ### All Releases
 
 <details open>
-  <summary><strong>Unreleased</strong>: The login environment list applies at once, per child account, and the server enforces it on every request; the settings screen aligns its Use default toggles and can put labels on the left</summary>
+  <summary><strong>v1.11.0</strong>: The login environment list applies at once, per child account, and the server enforces it on every request; the settings screen aligns its Use default toggles and can put labels on the left</summary>
 
   **Upgrade notes**
-  - **Needs the matching `embedkit-server` release.** If you send no `environments` at login, nothing changes. Nothing is renamed or removed; older EmbedKit versions show a refused request as a general error.
+  - **The environment list changes need `embedkit-server` 1.7.0 or later** (built on `@boomi/embedkit-sdk` **1.8.0**). If you send no `environments` at login, nothing changes. Nothing is renamed or removed; older EmbedKit versions show a refused request as a general error.
   - **Settings screen (new look):** the Use default toggles move. Nothing is renamed or removed, and the old look is unchanged.
 
   **Changes for embeds that send `environments`**

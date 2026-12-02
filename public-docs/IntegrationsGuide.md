@@ -37,7 +37,8 @@
 | Single-install packs use the setup wizard and can edit connections | After install and on Edit | always |
 | Streamlined settings: a card per component, typed inputs, help text, a Use default toggle, dynamic process properties, and a wizard step titled for what it holds. New in 1.10.0. See the [Settings guide](./SettingsGuide.md) | Edit Connections, setup wizard, agent configure panel | at `uiVersion` 1.10.0 |
 | Settings Save writes only what the user changed, and a stored secret shows an empty box with a placeholder | Edit Connections, setup wizard, agent configure panel | always (needs the matching server) |
-| Session environment scope (`environments` at login) | Login body | opt-in |
+| Use default toggles line up in one column, and the label can go left of the input. New in 1.11.0. See the [Settings guide](./SettingsGuide.md) | Edit Connections, setup wizard, agent configure panel | toggles at `uiVersion` 1.10.0; label position opt-in (`processProperties.labelPosition`) |
+| Session environment scope (`environments` at login): the list applies at once per child account, and the server refuses requests outside it. New in 1.11.0, needs `embedkit-server` 1.7.0 or later. See [Limiting environments](#6-limiting-environments) | Login body | opt-in |
 | Cross Reference Tables: view and edit an integration's cross reference tables (menu item, setup wizard step, Map Fields link). New in 1.9.0 | Integrations list menu, setup wizard, Map Fields | opt-in (`crossReferenceTables.enabled`), whatever the `uiVersion` |
 
 Anything marked "at `uiVersion` 1.7.0" (or 1.10.0) stays off for a component until you set its `uiVersion` to that release or later (see the next section). The rest are bug fixes or behavior that applies to every component, or opt-in options that are off until you turn them on.
