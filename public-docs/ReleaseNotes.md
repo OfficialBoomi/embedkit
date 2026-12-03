@@ -29,6 +29,7 @@
   <summary><strong>v1.11.0</strong>: The login environment list applies at once, per child account, and the server enforces it on every request; the settings screen aligns its Use default toggles and can put labels on the left</summary>
 
   **Upgrade notes**
+  - **Deprecated: use v1.11.1 instead.** `@boomi/embedkit` 1.11.0 is deprecated on npm because 1.11.1 fixes the message Map Fields shows when a request is refused outside the session's environment list. 1.11.1 contains everything in 1.11.0 and changes nothing else in the product, and `latest` already points to it.
   - **The environment list changes need `embedkit-server` 1.7.0 or later** (built on `@boomi/embedkit-sdk` **1.8.0**). If you send no `environments` at login, nothing changes. Nothing is renamed or removed.
   - **Settings screen (new look):** the Use default toggles move. Nothing is renamed or removed, and the old look is unchanged.
 
