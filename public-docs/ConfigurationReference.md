@@ -768,6 +768,7 @@ With `^[0-9]{10}$`, the field accepts only ten numeric characters: `1234567890` 
 
 - Write the regex **without** surrounding delimiters or flags — use `'^[0-9]{10}$'`, not `'/^[0-9]{10}$/'`.
 - Validation runs on blur and on submit; any failing field blocks the save.
+- A connection field that uses the platform default (it arrives with no value of its own) is optional: it has no required marker, and when empty it passes both the required check and any pattern set here, and Save leaves it on its default. Typing a value sets it. Clearing the box returns it to the default. A field with its own value, a stored secret, or data from an older server stays required.
 - The error text is fixed by the component (`is invalid.`, or `is required.` for an empty required field) and is not customizable through this config.
 - Encrypted or secret fields (passwords, client secrets, access tokens) skip regex validation while left untouched, so this is intended for non-secret fields.
 - The key must match the connection field's `id` — the same identifier the platform uses for that connector field.
