@@ -783,6 +783,22 @@ The fields of Edit Connections read their overrides from `form[<formName>][<fiel
 
 On both paths `validation` only sets the HTML `pattern` attribute of the input; it never blocks a save. Use `form.connectorForm` for a check that does, or a `validation` rule in [`processProperties`](./SettingsGuide.md#5-rules) for a process property.
 
+#### Example: show Boomi's own wording on a connection field
+
+A connection field's label is built from its Boomi field id, with underscores and hyphens shown as spaces (`private_certificate` shows as "Private Certificate"). To use the wording of Boomi's own screen, set a `label`:
+
+```js
+form: {
+  // key = 'connectionForm-' + the connection's component id
+  'connectionForm-<connectionId>': {
+    private_certificate: { label: 'Certificate' },
+    bootstrap_servers:   { label: 'Brokers List' },   // the Kafka connector's brokers field
+  },
+}
+```
+
+To find the connection id, read the `id` of any input in that connection's section: it is `connectionForm-<connectionId>-<fieldId>`. A label set here always wins over the default.
+
 ---
 
 ## 7. RenderComponent Options
