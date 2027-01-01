@@ -6,12 +6,25 @@
 
 ### Latest
 
-![Version](https://img.shields.io/badge/version-v1.11.1-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v1.11.2-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen?style=for-the-badge)
 
 ---
 
 ### All Releases
+
+<details open>
+  <summary><strong>v1.11.2</strong>: Connection field labels read as words, and a connection field that uses the platform default can stay empty</summary>
+
+  **Upgrade notes**
+  - **Needs `@boomi/embedkit` 1.11.2 only.** No server or SDK change. Nothing is renamed or removed in the data, and the public types are unchanged.
+  - **If your embed relied on EmbedKit forcing a value** in a connection field that uses the platform default: it no longer does. The field can stay empty, keeps the pack's default and no longer blocks Save.
+
+  **Changes**
+  - 🆕 **Connection field labels:** a field id with underscores or hyphens shows as words (`private_certificate` shows as Private Certificate). To use the wording of Boomi's own screen, set a `label` in the config; see the [Configuration Reference](./ConfigurationReference.md#per-field-keys-for-connection-fields-and-process-properties).
+  - 🆕 **Optional default fields:** an empty connection field that uses the platform default has no required marker, shows a short placeholder, and Save leaves it on its default. A field with its own value or a stored secret stays required. See the [Integrations Guide](./IntegrationsGuide.md) and the [Configuration Reference](./ConfigurationReference.md).
+
+</details>
 
 <details open>
   <summary><strong>v1.11.1</strong>: Map Fields shows the server's message when a request is refused outside the session's environment list, instead of a timed-out message</summary>

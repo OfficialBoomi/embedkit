@@ -768,6 +768,7 @@ With `^[0-9]{10}$`, the field accepts only ten numeric characters: `1234567890` 
 
 - Write the regex **without** surrounding delimiters or flags — use `'^[0-9]{10}$'`, not `'/^[0-9]{10}$/'`.
 - Validation runs on blur and on submit; any failing field blocks the save.
+- A connection field that uses the platform default (it arrives with no value of its own) is optional: it has no required marker, and when empty it passes both the required check and any pattern set here, and Save leaves it on its default. Typing a value sets it. Clearing the box returns it to the default. A field with its own value, a stored secret, or data from an older server stays required.
 - The error text is fixed by the component (`is invalid.`, or `is required.` for an empty required field) and is not customizable through this config.
 - Encrypted or secret fields (passwords, client secrets, access tokens) skip regex validation while left untouched, so this is intended for non-secret fields.
 - The key must match the connection field's `id` — the same identifier the platform uses for that connector field.
@@ -782,6 +783,22 @@ The fields of Edit Connections read their overrides from `form[<formName>][<fiel
 | `form['processPropForm-combined'][<key>]` | A process property: its key inside its component. Applied before `processProperties.rules`, which override it. |
 
 On both paths `validation` only sets the HTML `pattern` attribute of the input; it never blocks a save. Use `form.connectorForm` for a check that does, or a `validation` rule in [`processProperties`](./SettingsGuide.md#5-rules) for a process property.
+
+#### Example: show Boomi's own wording on a connection field
+
+A connection field's label is built from its Boomi field id, with underscores and hyphens shown as spaces (`private_certificate` shows as "Private Certificate"). To use the wording of Boomi's own screen, set a `label`:
+
+```js
+form: {
+  // key = 'connectionForm-' + the connection's component id
+  'connectionForm-<connectionId>': {
+    private_certificate: { label: 'Certificate' },
+    bootstrap_servers:   { label: 'Brokers List' },   // the Kafka connector's brokers field
+  },
+}
+```
+
+To find the connection id, read the `id` of any input in that connection's section: it is `connectionForm-<connectionId>-<fieldId>`. A label set here always wins over the default.
 
 ---
 

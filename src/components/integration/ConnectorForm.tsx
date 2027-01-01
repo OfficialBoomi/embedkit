@@ -93,6 +93,17 @@ interface ConnectorFormProps {
 
 const STORED_PLACEHOLDER = '••••• (stored)';
 
+/** Shown in an empty connection field that keeps the platform default. */
+const USES_DEFAULT_PLACEHOLDER = 'Uses the default';
+
+/**
+ * A connection field that arrives using the platform default and holds no value of its own is optional:
+ * the customer may leave it empty and it keeps its default, as with "Use Default?" on Boomi's own screen.
+ * A field without `useDefault: true` (an older server, or a real override) stays required.
+ */
+const keepsDefault = (field: { useDefault?: boolean; value?: string; encryptedValueSet?: boolean }): boolean =>
+  field.useDefault === true && !field.encryptedValueSet && !(field.value ?? '').trim();
+
 const safeId = (s: string): string => s.replace(/[^a-zA-Z0-9_-]/g, '_');
 
 const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
@@ -198,6 +209,18 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
 
     const effectiveState = (): FormState => ({ ...initialFormState(settingsFields), ...fieldState });
 
+    /** True when this connection field may stay empty and keep its platform default. */
+    const isOptional = (groupId: string, fieldId: string): boolean => {
+      for (const ext of extensions) {
+        for (const conn of ext.connections?.connection ?? []) {
+          if (conn.id !== groupId) continue;
+          const found = (conn.field ?? []).find((f) => f.id === fieldId);
+          if (found) return keepsDefault(found);
+        }
+      }
+      return false;
+    };
+
     const validateAndBuild = (): ConnectorFormSubmit | null => {
       let isValid = true;
       const newErrors: Record<string, Record<string, string>> = {};
@@ -223,6 +246,7 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
             !encryptedTouched[groupId]?.[fieldId];
 
           const skipClientSecretValidation = fieldId.includes('accessToken');
+          const optionalAndEmpty = !value.trim() && isOptional(groupId, fieldId);
 
           if (skipClientSecretValidation && isEncrypted && encryptedTouched[groupId]?.[fieldId]) {
             setTokenSet(true);
@@ -231,14 +255,15 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
           if (
             !skipClientSecretValidation &&
             !value.trim() &&
-            !wasEncryptedAndUntouched
+            !wasEncryptedAndUntouched &&
+            !optionalAndEmpty
           ) {
             isValid = false;
             errorMessage.push('is required.');
           }
 
           const regex = boomiConfig?.form?.connectorForm?.[fieldId]?.validation;
-          if (regex && !wasEncryptedAndUntouched && !skipClientSecretValidation) {
+          if (regex && !wasEncryptedAndUntouched && !skipClientSecretValidation && !optionalAndEmpty) {
             try {
               const regexObj = new RegExp(regex);
               if (!regexObj.test(value)) {
@@ -278,6 +303,9 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
 
                 const userModified = encryptedTouched[connId]?.[fieldId];
                 const currentValue = formValues[connId]?.[fieldId] ?? '';
+
+                // An empty field that keeps the platform default is sent back exactly as it came.
+                if (keepsDefault(field) && !currentValue.trim()) return field;
 
                 const shouldSubmitValue =
                   !field.encryptedValueSet || userModified;
@@ -369,9 +397,11 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
       const skipClientSecretValidation =
         fieldId.includes('clientSecret') || fieldId.includes('accessToken');
 
-      if (!skipClientSecretValidation && !value.trim() && !wasEncryptedAndUntouched) {
+      const optionalAndEmpty = !value.trim() && isOptional(groupId, fieldId);
+
+      if (!skipClientSecretValidation && !value.trim() && !wasEncryptedAndUntouched && !optionalAndEmpty) {
         errorMessage = 'is required.';
-      } else if (regex && !wasEncryptedAndUntouched && !skipClientSecretValidation) {
+      } else if (regex && !wasEncryptedAndUntouched && !skipClientSecretValidation && !optionalAndEmpty) {
         try {
           const regexObj = new RegExp(regex);
           if (!regexObj.test(value)) {
@@ -535,7 +565,8 @@ const ConnectorForm = forwardRef<ConnectorFormRef, ConnectorFormProps>(
                                   formName={`connectionForm-${connId}`}
                                   inputName={fieldId}
                                   label={labelText}
-                                  required={!isClientSecret}
+                                  required={!isClientSecret && !keepsDefault(field)}
+                                  placeholder={keepsDefault(field) ? USES_DEFAULT_PLACEHOLDER : undefined}
                                   value={value}
                                   error={effectiveError}
                                   readOnly={false}
